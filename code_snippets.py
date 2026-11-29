@@ -51,16 +51,22 @@ PREFIX_FILES = {
 
 
 def _read_script(rel, why):
-    for base in (HERE, os.path.join(HERE, 'laolu'), os.path.join(HERE, 'code')):
-        p = os.path.join(base, rel)
-        if not os.path.exists(p):
-            continue
-        src = open(p, encoding='utf-8', errors='replace').read()
-        cut = len(src) > 30000
-        if cut:
-            src = src[:30000] + '\n\n# … 檔案過長，以下省略；完整內容見 ' + rel
-        title = f'{rel} · 完整腳本（{why}）'
-        return title, PRELUDE + '\n' + src.rstrip() + '\n'
+    rels = [rel]
+    if rel.startswith('laolu/'):
+        rels.append(rel[len('laolu/'):])
+    for base in (HERE, os.path.join(HERE, 'laolu'),
+                 os.path.join(HERE, '..', '..', 'laolu'),
+                 os.path.join(HERE, 'code')):
+        for r in rels:
+            p = os.path.join(base, r)
+            if not os.path.exists(p):
+                continue
+            src = open(p, encoding='utf-8', errors='replace').read()
+            cut = len(src) > 30000
+            if cut:
+                src = src[:30000] + '\n\n# … 檔案過長，以下省略；完整內容見 ' + rel
+            title = f'{rel} · 完整腳本（{why}）'
+            return title, PRELUDE + '\n' + src.rstrip() + '\n'
     return None
 
 

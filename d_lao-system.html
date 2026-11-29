@@ -144,6 +144,223 @@ background:#0d1219;line-height:1.7}
 <div class="verdict"><b>判定</b>：無法回測。交易系統四問與「平推」是標準做法，其中平推的取捨他沒講清楚；重倉觀與他自己另一支影片的告誡互相衝突。他唯一給明確日期的績效宣稱（2025-04 滿倉指數）核對後成立。</div>
 <div class="evid">依據：逐字稿：《90%的人輸在急躁，只有少數人懂得等待的力量！》(CMMdA1bWcEQ)、《職業交易員思維是怎樣的？課程價值百萬》(kOcnKLHlngU)。2025-04 核對用 SPY 日線（2025-04-03 收盤 536.70 起算）。腳本：laolu/analyze2.py。</div>
 
-<div class="build">版本 1.29.0 · 建置於 2026-11-29 10:13:35+0800</div>
+<div class="codecard">
+  <button class="codetoggle" id="codetoggle" aria-expanded="false" aria-controls="codewrap">
+    <span class="caret">▾</span> 顯示代碼
+  </button>
+  <div class="codewrap" id="codewrap" hidden>
+    <div class="codeinfo">
+      <span class="codeinfo-txt">laolu/analyze2.py · 完整腳本（由 evidence 指定）</span>
+      <button class="copybtn" id="copybtn" type="button" title="複製代碼" aria-label="複製代碼">
+        <svg class="ico-copy" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M4 1.5A1.5 1.5 0 0 1 5.5 0h5A1.5 1.5 0 0 1 12 1.5v1h.5A1.5 1.5 0 0 1 14 4v10.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 14.5V4a1.5 1.5 0 0 1 1.5-1.5H4v-1Zm1.5.5v1h5v-1h-5ZM3.5 4a.5.5 0 0 0-.5.5v10a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V4.5a.5.5 0 0 0-.5-.5h-9Z"/>
+        </svg>
+        <svg class="ico-ok" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-6.5 6.5a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 1 1 1.06-1.06l2.47 2.47 5.97-5.97a.75.75 0 0 1 1.06 0Z"/>
+        </svg>
+        <span class="copytext">複製</span>
+      </button>
+    </div>
+    <pre><code># 執行環境：Python 3 + pandas / numpy
+# 資料：日線收盤價，欄位 close
+# 重點：第 i 根的持倉只用第 i-1 根收盤前的資訊決定，無前視（no look-ahead）
+# 成本：美股每趟 1 bp（萬分之一），加密每趟 5 bp
+
+#!/usr/bin/env python3
+&quot;&quot;&quot;補強檢定：
+  A) 九方圖不只測「觸及」，也測「觸及後是否反轉」——支撐阻力的真正主張。
+     對照組＝把同一距離抖動 ±2% 的鄰近價位（若九方圖數字特殊，兩者應有差）。
+  B) 核對他唯一有明確日期、可驗證的績效宣稱：2025-04 滿倉指數。
+&quot;&quot;&quot;
+import json
+import numpy as np
+import pandas as pd
+
+BASE = &#x27;/root/.openclaw/workspace/backtest_videos/data_daily&#x27;
+OUT = &#x27;/root/.openclaw/workspace/laolu&#x27;
+
+
+def load(sym):
+    d = pd.read_csv(f&#x27;{BASE}/{sym}.csv&#x27;)
+    d[&#x27;date&#x27;] = pd.to_datetime(d[&#x27;date&#x27;], format=&#x27;%m/%d/%Y&#x27;)
+    return d.sort_values(&#x27;date&#x27;).reset_index(drop=True)
+
+
+def gann_offsets():
+    return [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0]
+
+
+def levels_from(x, direction):
+    s = np.sqrt(x)
+    return [(s + direction * o) ** 2 for o in gann_offsets() if (s + direction * o) &gt; 0]
+
+
+def swings(c, k=10):
+    hi, lo = [], []
+    for i in range(k, len(c) - k):
+        w = c[i - k:i + k + 1]
+        if c[i] == w.max():
+            hi.append(i)
+        if c[i] == w.min():
+            lo.append(i)
+    return hi, lo
+
+
+def gann_reversal(d, horizon=60, fwd=20, k=10, draws=25, rng=None):
+    &quot;&quot;&quot;觸及後 fwd 根內，往『預期反轉方向』走多少（%）。
+    支撐：下跌觸及 → 預期反彈（+）。阻力：上漲觸及 → 預期回落（−）。&quot;&quot;&quot;
+    rng = rng or np.random.default_rng(777)
+    hi_s, lo_s, close = d[&#x27;high&#x27;].values, d[&#x27;low&#x27;].values, d[&#x27;close&#x27;].values
+    hi, lo = swings(close, k)
+    g_rets, c_rets = [], []
+    for idxs, direction in ((hi, -1), (lo, +1)):
+        for i in idxs:
+            t0, t1 = i + k, min(i + k + horizon, len(close))
+            if t1 - t0 &lt; 5:
+                continue
+            x = close[i]
+            for lv in levels_from(x, direction):
+                dist = abs(lv - x) / x
+                if dist &lt; 0.005 or dist &gt; 0.25:
+                    continue
+                # 找出第一次觸及
+                seg_h, seg_l = hi_s[t0:t1], lo_s[t0:t1]
+                if direction &lt; 0:
+                    hit = np.where(seg_l &lt;= lv)[0]
+                else:
+                    hit = np.where(seg_h &gt;= lv)[0]
+                if not len(hit):
+                    continue
+                t = t0 + int(hit[0])
+                if t + fwd &gt;= len(close):
+                    continue
+                r = (close[t + fwd] - close[t]) / close[t]
+                g_rets.append(-direction * r)          # 換成「預期反轉方向」的報酬
+                # 抖動對照
+                acc = []
+                for _ in range(draws):
+                    cl = x + (lv - x) * (1.0 + rng.uniform(-0.02, 0.02))
+                    h2 = (np.where(seg_l &lt;= cl)[0] if direction &lt; 0 else np.where(seg_h &gt;= cl)[0])
+                    if not len(h2):
+                        continue
+                    t2 = t0 + int(h2[0])
+                    if t2 + fwd &gt;= len(close):
+                        continue
+                    acc.append(-direction * (close[t2 + fwd] - close[t2]) / close[t2])
+                if acc:
+                    c_rets.append(np.mean(acc))
+    g, c = np.array(g_rets), np.array(c_rets)
+    if len(g) &lt; 20 or len(c) &lt; 20:
+        return None
+    diff = g.mean() - c.mean()
+    se = np.sqrt(g.var(ddof=1) / len(g) + c.var(ddof=1) / len(c))
+    return {
+        &#x27;n&#x27;: int(len(g)),
+        &#x27;gann_reversal_mean_pct&#x27;: float(g.mean() * 100),
+        &#x27;jitter_reversal_mean_pct&#x27;: float(c.mean() * 100),
+        &#x27;diff_pct&#x27;: float(diff * 100),
+        &#x27;t&#x27;: float(diff / se) if se &gt; 0 else None,
+        &#x27;fwd_bars&#x27;: fwd,
+    }
+
+
+def april2025(sym):
+    d = load(sym)
+    d = d.set_index(&#x27;date&#x27;)
+    ev = pd.Timestamp(&#x27;2025-04-03&#x27;)
+    after = d.loc[ev:]
+    if after.empty:
+        return None
+    p0 = float(after[&#x27;close&#x27;].iloc[0])
+    out = {&#x27;entry_date&#x27;: str(after.index[0].date()), &#x27;entry_close&#x27;: p0}
+    for n in (20, 60, 90, 120):
+        if len(after) &gt; n:
+            out[f&#x27;ret_{n}d_pct&#x27;] = float((after[&#x27;close&#x27;].iloc[n] / p0 - 1) * 100)
+    # 事件前後 10 日的最大回撤
+    win = d.loc[ev - pd.Timedelta(days=20): ev + pd.Timedelta(days=120)]
+    out[&#x27;lowest_after&#x27;] = float(win[&#x27;close&#x27;].min())
+    out[&#x27;lowest_date&#x27;] = str(win[&#x27;close&#x27;].idxmin().date())
+    out[&#x27;drawdown_from_entry_pct&#x27;] = float((win[&#x27;close&#x27;].min() / p0 - 1) * 100)
+    return out
+
+
+if __name__ == &#x27;__main__&#x27;:
+    res = json.load(open(f&#x27;{OUT}/laolu_calc.json&#x27;))
+    res[&#x27;gann_reversal&#x27;] = {}
+    for sym in (&#x27;SPY&#x27;, &#x27;QQQ&#x27;, &#x27;IWM&#x27;):
+        r = gann_reversal(load(sym))
+        res[&#x27;gann_reversal&#x27;][sym] = r
+        if r:
+            print(f&quot;{sym}: n={r[&#x27;n&#x27;]:5} 九方圖反轉報酬 {r[&#x27;gann_reversal_mean_pct&#x27;]:+.4f}%&quot;
+                  f&quot; | 抖動對照 {r[&#x27;jitter_reversal_mean_pct&#x27;]:+.4f}%&quot;
+                  f&quot; | 差 {r[&#x27;diff_pct&#x27;]:+.4f}pp (t={r[&#x27;t&#x27;]:+.2f})&quot;, flush=True)
+
+    res[&#x27;april2025&#x27;] = april2025(&#x27;SPY&#x27;)
+    json.dump(res, open(f&#x27;{OUT}/laolu_calc.json&#x27;, &#x27;w&#x27;), ensure_ascii=False, indent=1)
+    a = res[&#x27;april2025&#x27;]
+    print(&#x27;\n=== 2025-04 他宣稱滿倉指數 ===&#x27;)
+    print(f&quot;  進場日 {a[&#x27;entry_date&#x27;]} 收盤 {a[&#x27;entry_close&#x27;]:.2f}&quot;)
+    for k in (&#x27;ret_20d_pct&#x27;, &#x27;ret_60d_pct&#x27;, &#x27;ret_90d_pct&#x27;, &#x27;ret_120d_pct&#x27;):
+        if k in a:
+            print(f&quot;  {k}: {a[k]:+.2f}%&quot;)
+    print(f&quot;  期間最低 {a[&#x27;lowest_after&#x27;]:.2f}（{a[&#x27;lowest_date&#x27;]}）&quot;
+          f&quot; 距進場 {a[&#x27;drawdown_from_pct&#x27;] if &#x27;drawdown_from_pct&#x27; in a else a[&#x27;drawdown_from_entry_pct&#x27;]:+.2f}%&quot;)
+</code></pre>
+    <div class="codefoot">以上是跑出本頁數字所用的實際函式原始碼，由建置腳本自動擷取，不是另行重寫的版本。</div>
+  </div>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('codetoggle');
+  var box = document.getElementById('codewrap');
+  if (!btn || !box) return;
+  btn.addEventListener('click', function () {
+    var open = box.hidden;
+    box.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('open', open);
+  });
+
+  var cbtn = document.getElementById('copybtn');
+  var code = document.querySelector('#codewrap code');
+  if (!cbtn || !code) return;
+  var timer = null;
+  cbtn.addEventListener('click', function () {
+    var text = code.textContent;
+    var done = function () {
+      cbtn.classList.add('ok');
+      cbtn.querySelector('.copytext').textContent = '已複製';
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        cbtn.classList.remove('ok');
+        cbtn.querySelector('.copytext').textContent = '複製';
+      }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+    } else {
+      fallback(text, done);
+    }
+  });
+
+  /* Older mobile browsers and non-secure origins reject the async clipboard
+     API, so fall back to a hidden textarea + execCommand. */
+  function fallback(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+})();
+</script>
+
+<div class="build">版本 1.29.2 · 建置於 2026-11-29 11:18:51+0800</div>
 <a class="back bottom" href="index.html">← 回到策略列表</a>
 </div></div></body></html>

@@ -23,14 +23,13 @@ BG = '#0d1117'
 # Bump VERSION on every change to copy, data or layout. Each build writes
 # build_meta.json plus a numbered snapshot in versions/, so any earlier build
 # can be restored by copying versions/v<N>/ back over the served files.
-VERSION = '1.29.0'
-VERSION_NOTES = ('**新增一張卡：同一套 VCP 的美股版（C）；並補回「顯示代碼」。**\n'
-                 '美股版：145 檔標普 500 成長類股、2016–2026、266 筆；每筆 +0.31R、勝率 38.7%、\n'
-                 'PF 1.49；1% 風險／5 檔組合 11 年 +238%（年化 11.8%、最大回撤 −49.8%），\n'
-                 '同期 QQQ +546%（年化 18.7%、最大回撤 −35.1%）——訊號更多，但仍輸給 QQQ。\n'
-                 '顯示代碼：orb-opening-range、hkvcp-law、usvcp-law 已登記到 code_snippets.py；\n'
-                 'rta 兩張可用 evidence 指向的實際腳本；CARD_STANDARD.md 已把「顯示代碼」列為必要項。\n'
-                 '限制：美股股票池為 2026 年名單（存活者偏差）、只有大型成長股、無財報/催化劑。')
+VERSION = '1.29.2'
+VERSION_NOTES = ('**補上老魯卡片的計算腳本。**\n'
+                 '找到 workspace 的 laolu/analyze.py、analyze2.py、analyze3.py：\n'
+                 'lao-bfly → analyze3.py（蝶式期望值）、lao-gann → analyze.py（九方圖價位）、\n'
+                 'lao-system → analyze2.py（九方圖反轉＋2025-04 核對）；\n'
+                 'lao-mind／lao-teach 是心法卡，沒有計算腳本。\n'
+                 '顯示代碼現在也會從 workspace 的 laolu/ 目錄讀取。')
 VERSION_PREV = ('v1.24.0 新增英文頻道兩張卡（10 條選股篩選器）；'
                 '並修掉「資料不足被算成通過 0 條」與「閏年 span 差一天」兩個實質錯誤。')
 BUILD_AT = os.environ.get('XBX_BUILD_AT') or time.strftime('%Y-%m-%d %H:%M:%S%z')

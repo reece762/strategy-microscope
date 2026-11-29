@@ -144,6 +144,224 @@ background:#0d1219;line-height:1.7}
 <div class="verdict"><b>判定</b>：不成立。三個標的、超過 1,500 個價位，九方圖價位與同距離隨機鄰近價位的觸及率差 0.03–0.13 個百分點，反轉報酬的 t 值全部接近零。這套規則可以完全程式化，但程式化之後就看不出任何優勢。</div>
 <div class="evid">依據：SPY/QQQ/IWM 日線 2016-10 → 2026-10。擺動點左右各 10 根對稱窗、延遲 10 根確認。價位＝開平方加減 0.5/1/1.5/2/3/4/5/6/8/10 後平方（1/4 圈至 5 圈）。對照組＝同距離抖動 ±2%、每個價位抽 25–40 次。腳本：laolu/analyze.py、analyze2.py。</div>
 
-<div class="build">版本 1.29.0 · 建置於 2026-11-29 10:13:35+0800</div>
+<div class="codecard">
+  <button class="codetoggle" id="codetoggle" aria-expanded="false" aria-controls="codewrap">
+    <span class="caret">▾</span> 顯示代碼
+  </button>
+  <div class="codewrap" id="codewrap" hidden>
+    <div class="codeinfo">
+      <span class="codeinfo-txt">laolu/analyze.py · 完整腳本（由 evidence 指定）</span>
+      <button class="copybtn" id="copybtn" type="button" title="複製代碼" aria-label="複製代碼">
+        <svg class="ico-copy" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M4 1.5A1.5 1.5 0 0 1 5.5 0h5A1.5 1.5 0 0 1 12 1.5v1h.5A1.5 1.5 0 0 1 14 4v10.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 14.5V4a1.5 1.5 0 0 1 1.5-1.5H4v-1Zm1.5.5v1h5v-1h-5ZM3.5 4a.5.5 0 0 0-.5.5v10a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V4.5a.5.5 0 0 0-.5-.5h-9Z"/>
+        </svg>
+        <svg class="ico-ok" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-6.5 6.5a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 1 1 1.06-1.06l2.47 2.47 5.97-5.97a.75.75 0 0 1 1.06 0Z"/>
+        </svg>
+        <span class="copytext">複製</span>
+      </button>
+    </div>
+    <pre><code># 執行環境：Python 3 + pandas / numpy
+# 資料：日線收盤價，欄位 close
+# 重點：第 i 根的持倉只用第 i-1 根收盤前的資訊決定，無前視（no look-ahead）
+# 成本：美股每趟 1 bp（萬分之一），加密每趟 5 bp
+
+#!/usr/bin/env python3
+&quot;&quot;&quot;老魯兩支卡片的計算：
+  1) 蝶式期權「90% 勝率」的真實算術
+  2) 江恩九方圖的價位是否比隨機價位更容易被觸及
+只用品質可靠的 ETF 日線（SPY/QQQ/IWM），不碰我拿不到的歷史期權鏈。
+&quot;&quot;&quot;
+import json
+import numpy as np
+import pandas as pd
+
+BASE = &#x27;/root/.openclaw/workspace/backtest_videos/data_daily&#x27;
+OUT = &#x27;/root/.openclaw/workspace/laolu&#x27;
+
+
+def load(sym):
+    d = pd.read_csv(f&#x27;{BASE}/{sym}.csv&#x27;)
+    d[&#x27;date&#x27;] = pd.to_datetime(d[&#x27;date&#x27;], format=&#x27;%m/%d/%Y&#x27;)
+    return d.sort_values(&#x27;date&#x27;).reset_index(drop=True)
+
+
+# ------------------------------------------------------------------ 蝶式
+def butterfly(d, h=15):
+    &quot;&quot;&quot;他影片裡的區間：股價 425、到期 15 天、獲利帶 424.52–425.47。
+    換成百分比＝距履約價 ±0.475/425 = ±0.1118%。&quot;&quot;&quot;
+    c = d[&#x27;close&#x27;].values
+    n = len(c) - h
+    r = c[h:] / c[:n] - 1.0
+    out = {}
+    for band in (0.0005, 0.001118, 0.0025, 0.005, 0.01):
+        inside = np.abs(r) &lt; band
+        p_in = float(inside.mean())
+        p_win = 1.0 - p_in          # 空頭蝶式：價格跑出窄帶才賺
+        out[f&#x27;{band*100:.4f}%&#x27;] = {
+            &#x27;p_inside&#x27;: p_in,
+            &#x27;p_win&#x27;: p_win,
+            # 若「最大獲利 = 最大虧損」，期望值為零要求 p=50%；
+            # 實際勝率 p_win 之下，要讓期望值歸零，虧損/獲利必須是：
+            &#x27;breakeven_loss_gain_ratio&#x27;: (p_win / p_in) if p_in &gt; 0 else None,
+        }
+    out[&#x27;_meta&#x27;] = {&#x27;n&#x27;: int(n), &#x27;h&#x27;: h,
+                    &#x27;start&#x27;: str(d[&#x27;date&#x27;].iloc[0].date()),
+                    &#x27;end&#x27;: str(d[&#x27;date&#x27;].iloc[-1].date())}
+    return out
+
+
+# ------------------------------------------------------------------ 江恩九方圖
+def gann_offsets():
+    &quot;&quot;&quot;sqrt 空間的位移：1/4 圈=0.5、1/2 圈=1、整圈=2、之後每圈 +2。&quot;&quot;&quot;
+    return [0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0]
+
+
+def levels_from(x, direction):
+    s = np.sqrt(x)
+    out = []
+    for off in gann_offsets():
+        v = (s + direction * off) ** 2
+        if v &gt; 0:
+            out.append(v)
+    return out
+
+
+def swings(c, k=10):
+    hi, lo = [], []
+    for i in range(k, len(c) - k):
+        w = c[i - k:i + k + 1]
+        if c[i] == w.max():
+            hi.append(i)
+        if c[i] == w.min():
+            lo.append(i)
+    return hi, lo
+
+
+def gann_test(d, horizon=60, tol=0.002, k=10, draws=40, rng=None):
+    &quot;&quot;&quot;觸及率：事件確認後 horizon 根內，價格是否走到該價位（容忍 0.2%）。
+    對照組：把同一個距離抖動 ±2% 後的鄰近價位——用來檢定
+    「九方圖那個特定數字」是否比它旁邊的數字更有效。&quot;&quot;&quot;
+    rng = rng or np.random.default_rng(20261023)
+    high, low, close = d[&#x27;high&#x27;].values, d[&#x27;low&#x27;].values, d[&#x27;close&#x27;].values
+    hi, lo = swings(close, k)
+    hits = ctrl_hits = tot = 0
+    per_level = {}
+    for idxs, direction in ((hi, -1), (lo, +1)):
+        for i in idxs:
+            t0 = i + k                      # 延遲 k 根才確認，無前視
+            t1 = min(t0 + horizon, len(close))
+            if t1 - t0 &lt; 5:
+                continue
+            x = close[i]
+            for lv in levels_from(x, direction):
+                dist = abs(lv - x) / x
+                if dist &lt; 0.005 or dist &gt; 0.25:   # 太近無意義、太遠到不了
+                    continue
+                tot += 1
+                # 實際價位
+                if direction &lt; 0:
+                    hit = low[t0:t1].min() &lt;= lv
+                else:
+                    hit = high[t0:t1].max() &gt;= lv
+                hits += hit
+                # 抖動對照：同距離，±2%
+                ch = 0
+                for _ in range(draws):
+                    jitter = 1.0 + rng.uniform(-0.02, 0.02)
+                    cl = x + (lv - x) * jitter
+                    ch += (low[t0:t1].min() &lt;= cl) if direction &lt; 0 else (high[t0:t1].max() &gt;= cl)
+                ctrl_hits += ch / draws
+    return {
+        &#x27;events_levels&#x27;: tot,
+        &#x27;gann_touch_rate&#x27;: hits / tot if tot else None,
+        &#x27;jitter_control_touch_rate&#x27;: ctrl_hits / tot if tot else None,
+        &#x27;horizon&#x27;: horizon, &#x27;tol&#x27;: tol,
+    }
+
+
+if __name__ == &#x27;__main__&#x27;:
+    res = {&#x27;butterfly&#x27;: {}, &#x27;gann&#x27;: {}}
+    for sym in (&#x27;SPY&#x27;, &#x27;QQQ&#x27;, &#x27;IWM&#x27;):
+        d = load(sym)
+        res[&#x27;butterfly&#x27;][sym] = butterfly(d)
+        res[&#x27;gann&#x27;][sym] = gann_test(d)
+        print(sym, &#x27;done&#x27;, flush=True)
+
+    json.dump(res, open(f&#x27;{OUT}/laolu_calc.json&#x27;, &#x27;w&#x27;), ensure_ascii=False, indent=1)
+
+    sp = res[&#x27;butterfly&#x27;][&#x27;SPY&#x27;]
+    print(&#x27;\n=== 蝶式（SPY 15 交易日）===&#x27;)
+    print(&#x27;樣本:&#x27;, sp[&#x27;_meta&#x27;])
+    for k, v in sp.items():
+        if k.startswith(&#x27;_&#x27;):
+            continue
+        print(f&quot;  帶寬 {k}: 落在帶內 {v[&#x27;p_inside&#x27;]*100:6.2f}% → 空頭蝶式勝率 {v[&#x27;p_win&#x27;]*100:6.2f}%&quot;
+              f&quot; | 期望值歸零所需 虧/賺 = {v[&#x27;breakeven_loss_gain_ratio&#x27;]:.1f} : 1&quot;)
+
+    print(&#x27;\n=== 江恩九方圖 ===&#x27;)
+    for sym, g in res[&#x27;gann&#x27;].items():
+        if g[&#x27;gann_touch_rate&#x27;] is None:
+            continue
+        print(f&quot;  {sym}: 價位數 {g[&#x27;events_levels&#x27;]:5} | 九方圖觸及率 {g[&#x27;gann_touch_rate&#x27;]*100:5.2f}%&quot;
+              f&quot; | 抖動對照 {g[&#x27;jitter_control_touch_rate&#x27;]*100:5.2f}%&quot;
+              f&quot; | 差 {(g[&#x27;gann_touch_rate&#x27;]-g[&#x27;jitter_control_touch_rate&#x27;])*100:+.2f}pp&quot;)
+</code></pre>
+    <div class="codefoot">以上是跑出本頁數字所用的實際函式原始碼，由建置腳本自動擷取，不是另行重寫的版本。</div>
+  </div>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('codetoggle');
+  var box = document.getElementById('codewrap');
+  if (!btn || !box) return;
+  btn.addEventListener('click', function () {
+    var open = box.hidden;
+    box.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('open', open);
+  });
+
+  var cbtn = document.getElementById('copybtn');
+  var code = document.querySelector('#codewrap code');
+  if (!cbtn || !code) return;
+  var timer = null;
+  cbtn.addEventListener('click', function () {
+    var text = code.textContent;
+    var done = function () {
+      cbtn.classList.add('ok');
+      cbtn.querySelector('.copytext').textContent = '已複製';
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        cbtn.classList.remove('ok');
+        cbtn.querySelector('.copytext').textContent = '複製';
+      }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+    } else {
+      fallback(text, done);
+    }
+  });
+
+  /* Older mobile browsers and non-secure origins reject the async clipboard
+     API, so fall back to a hidden textarea + execCommand. */
+  function fallback(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+})();
+</script>
+
+<div class="build">版本 1.29.2 · 建置於 2026-11-29 11:18:51+0800</div>
 <a class="back bottom" href="index.html">← 回到策略列表</a>
 </div></div></body></html>
