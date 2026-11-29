@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Charts for the VCP card."""
+import json
 import os
 
 import numpy as np
@@ -102,8 +103,36 @@ def chart_dist():
     plt.close(fig)
 
 
+def write_curves():
+    """Homepage thumbnail: strategy equity vs HSI, rebased to 1."""
+    eq = pd.read_csv(os.path.join(OUT, 'hkvcp_equity.csv'), parse_dates=['date']).set_index('date')
+    h = pd.read_csv(os.path.join(OUT, 'hsi.csv'), parse_dates=['time_key']).set_index('time_key')['close']
+    df = pd.concat([eq.equity.rename('strat'), h.rename('hsi')], axis=1).dropna()
+    df = df[df.index >= '2016-01-01']
+    d = [(x - pd.Timestamp('1970-01-01')).days for x in df.index]
+    card = {
+        'id': 'hkvcp-law',
+        'label': 'VCP 組合 vs 恒生指數',
+        'ppy': 252,
+        'd': d,
+        'series': [
+            {'id': 'strat', 'ppy': 252,
+             'v': (df.strat / df.strat.iloc[0]).round(4).tolist(),
+             'color': '#f0b429', 'label': 'VCP 組合（1% 風險）'},
+            {'id': 'hsi', 'ppy': 252,
+             'v': (df.hsi / df.hsi.iloc[0]).round(4).tolist(),
+             'color': '#58a6ff', 'label': '恒生指數'},
+        ],
+        'start': str(df.index[0].date()),
+        'end': str(df.index[-1].date()),
+    }
+    with open(os.path.join(OUT, 'hkvcp_curves.json'), 'w') as f:
+        json.dump({'hkvcp-law': card}, f, ensure_ascii=False)
+
+
 if __name__ == '__main__':
     chart_equity()
     chart_yearly()
     chart_dist()
+    write_curves()
     print('charts done')

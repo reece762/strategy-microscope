@@ -347,7 +347,7 @@ def main():
     # 追加：先前沒有進 series.json、但確實做過機械策略回測的卡片。
     # tier1_curves.py 用與 tier1.py 完全相同的規則重算，並斷言年化與 tier1.json 一致。
     for fname in ('tier1_curves.json', 'new4_curves.json', 'tier2_curves.json',
-                  'alpha_curves.json', 'rta_curves.json'):
+                  'alpha_curves.json', 'rta_curves.json', 'hkvcp_curves.json'):
         p = os.path.join(OUT, fname)
         if os.path.exists(p):
             extra_cards = json.load(open(p))
