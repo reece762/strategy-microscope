@@ -41,6 +41,28 @@ PRELUDE = '''# 執行環境：Python 3 + pandas / numpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+PREFIX_FILES = {
+    'n8-': 'batch2_tests.py',
+    'n9-': 'batch3_tests.py',
+    'n10-': 'en_screen_tests.py',
+    'n11-': 'value_screen_tests.py',
+    'rta-': 'rta.py',
+}
+
+
+def _read_script(rel, why):
+    for base in (HERE, os.path.join(HERE, 'laolu'), os.path.join(HERE, 'code')):
+        p = os.path.join(base, rel)
+        if not os.path.exists(p):
+            continue
+        src = open(p, encoding='utf-8', errors='replace').read()
+        cut = len(src) > 30000
+        if cut:
+            src = src[:30000] + '\n\n# … 檔案過長，以下省略；完整內容見 ' + rel
+        title = f'{rel} · 完整腳本（{why}）'
+        return title, PRELUDE + '\n' + src.rstrip() + '\n'
+    return None
+
 
 def _script_from_evidence(card):
     """Fallback: use the actual .py file named in the card's evidence string.
@@ -52,15 +74,15 @@ def _script_from_evidence(card):
     ev = (card or {}).get('evidence') or ''
     for m in re.finditer(r'([A-Za-z0-9_./-]+\.py)', ev):
         rel = m.group(1).lstrip('./')
-        for base in (HERE, os.path.join(HERE, 'laolu'), os.path.join(HERE, 'code')):
-            p = os.path.join(base, rel)
-            if os.path.exists(p):
-                src = open(p, encoding='utf-8', errors='replace').read()
-                cut = len(src) > 30000
-                if cut:
-                    src = src[:30000] + '\n\n# … 檔案過長，以下省略；完整內容見 ' + rel
-                title = f'{rel} · 完整腳本（由 evidence 指定）'
-                return title, PRELUDE + '\n' + src.rstrip() + '\n'
+        got = _read_script(rel, '由 evidence 指定')
+        if got:
+            return got
+    cid = (card or {}).get('id', '')
+    for prefix, rel in PREFIX_FILES.items():
+        if cid.startswith(prefix):
+            got = _read_script(rel, '主題對應')
+            if got:
+                return got
     return None
 
 

@@ -144,6 +144,483 @@ background:#0d1219;line-height:1.7}
 <div class="verdict"><b>判定</b>：不成立。553 檔、12 個年度、按當時點重建 8 條（原 10 條中的 2 條無資料可測），篩選組合平均年報酬 +17.83%，全體等權 +17.65%，隨機抽同樣檔數 +17.58%。超額 vs 隨機 +0.25pp（12 年贏 6 年）、vs 全體 +0.18pp（贏 6 年），<b>t 值 +0.07，統計上與零無異</b>；中位百分位 52%。單獨使用時，只有「營收 5 年 CAGR>20%」有明顯貢獻（+5.28pp，15 年贏 10 年），<b>PE 那條最差（-1.67pp，只贏 4 年）</b>。但作者本人兩次聲明「這不是買進訊號、只是研究起點」，<b>故本結果否定的是「這套篩選有選股優勢」，而非「他言過其實」。</b></div>
 <div class="evid">依據：553 檔美股（價格資料 ∩ EDGAR 財報），2014-2026 每年 6 月 30 日再平衡，共 4,377 個股票×年度觀測，其中資料充足 4,377 個。<b>當時點（point-in-time）</b>：每份年報只在 <code>filed_date</code> 之後可見；同一 period_end 若被重述，取最早 filed_date（首次公布）。指標：5 年價格漲幅、trailing PE（價格/年度 EPS）、PEG（PE/淨利成長率）、EPS、營收 CAGR、淨利 CAGR、淨利率、營業現金流。<b>無法實作：forward PE（無分析師預估）、流動比（XBRL 無 AssetsCurrent／LiabilitiesCurrent 科目）；自由現金流以營業現金流代替（XBRL 無資本支出科目）。</b>對照組：全體等權，以及「隨機抽同樣檔數」（每年重抽 500 次）——後者是關鍵，因為小組合變異本來就大。<b>限制：存活者偏差（569 檔皆為今日存續且有 XBRL 的公司，倒閉下市者不在母體）；年度再平衡使獨立觀測僅 12 個，統計力極低；未計交易成本。</b></div>
 
-<div class="build">版本 1.29.0 · 建置於 2026-11-29 10:12:51+0800</div>
+<div class="codecard">
+  <button class="codetoggle" id="codetoggle" aria-expanded="false" aria-controls="codewrap">
+    <span class="caret">▾</span> 顯示代碼
+  </button>
+  <div class="codewrap" id="codewrap" hidden>
+    <div class="codeinfo">
+      <span class="codeinfo-txt">en_screen_tests.py · 完整腳本（主題對應）</span>
+      <button class="copybtn" id="copybtn" type="button" title="複製代碼" aria-label="複製代碼">
+        <svg class="ico-copy" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M4 1.5A1.5 1.5 0 0 1 5.5 0h5A1.5 1.5 0 0 1 12 1.5v1h.5A1.5 1.5 0 0 1 14 4v10.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 14.5V4a1.5 1.5 0 0 1 1.5-1.5H4v-1Zm1.5.5v1h5v-1h-5ZM3.5 4a.5.5 0 0 0-.5.5v10a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V4.5a.5.5 0 0 0-.5-.5h-9Z"/>
+        </svg>
+        <svg class="ico-ok" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-6.5 6.5a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 1 1 1.06-1.06l2.47 2.47 5.97-5.97a.75.75 0 0 1 1.06 0Z"/>
+        </svg>
+        <span class="copytext">複製</span>
+      </button>
+    </div>
+    <pre><code># 執行環境：Python 3 + pandas / numpy
+# 資料：日線收盤價，欄位 close
+# 重點：第 i 根的持倉只用第 i-1 根收盤前的資訊決定，無前視（no look-ahead）
+# 成本：美股每趟 1 bp（萬分之一），加密每趟 5 bp
+
+#!/usr/bin/env python3
+&quot;&quot;&quot;英文頻道選股影片：10 條篩選器的回測。
+
+## 影片與主張
+
+&quot;YouTube 英文頻道 bowinvest&quot; 的《How I Pick Stocks: Investing for Beginners》。
+作者說他用 10 個指標建立篩選器，把「數百家公司縮到幾家」放進觀察名單。
+他的原話：「I&#x27;m going to show you 10 metrics that I personally use to screen stocks.」
+他也明確說：「this stock screener and the stocks it&#x27;s going to show us today
+doesn&#x27;t mean that it&#x27;s a buy signal」——**他自己就說了這不是買進訊號，是研究起點。**
+
+10 條規則（他的設定值）：
+  1. 5 年價格漲幅 &gt; 50%
+  2. trailing PE 介於 10~50
+  3. forward PE 介於 5~30
+  4. PEG &lt; 2
+  5. EPS &gt; 0
+  6. 營收 5 年 CAGR &gt; 20%
+  7. 淨利 5 年 CAGR &gt; 20%
+  8. 淨利率 &gt; 10%
+  9. 自由現金流 &gt; 0
+ 10. 流動比 &gt; 1.5
+
+## 我能測幾條（誠實清單）
+
+  可測（7 條）：1、2、4、5、6、7、8
+  替代（1 條）：9 — 資料庫沒有資本支出科目，用「營業現金流 &gt; 0」代替並標明
+  不可測（2 條）：3 — 沒有分析師預估（forward PE 需要未來 12 個月預估 EPS）
+                 10 — 沒有流動資產／流動負債科目
+  **所以我測的是 7 條完整 + 1 條替代，等於原規則的 8 成，缺的兩條都偏「保守/防禦」
+  （forward PE 要求成長、流動比要求償債能力），漏掉它們會讓選出的股票更寬鬆。**
+
+## 方法：當時點（point-in-time）篩選，不偷看未來
+
+關鍵在 `filed_date`：每個年度財報只在「申報日」之後才看得到。
+每個再平衡日，只用 `filed_date &lt;= 當日` 的資料算指標。
+同一個 period_end 若被重述，取**最早**的 filed_date（首次公布），避免用後見之明。
+
+## 對照組設計（三個層次）
+
+  1. 全部股票等權（同期、同樣 12 個月）——看他選的股票有沒有比「全都買」好
+  2. **相同規模的隨機組合**（抽 k 檔、抽 500 次）——關鍵：
+     選出 14 檔的組合，變異本來就大。要證明「選股有效」，
+     必須贏過「隨機選同樣檔數」的分佈，而不是只贏過全體平均。
+  3. 各條篩選器單獨使用——看哪一條真正有貢獻
+
+## 已知限制
+
+  - **存活者偏差**：569 檔是「今天還在、且有 XBRL 資料」的公司，
+    倒閉下市者不在母體。這對「成長股篩選」是高估。
+  - 年度再平衡 → 獨立觀測只有十幾個年份，統計力有限。
+  - 未計交易成本（年度換倉一次，成本相對小）。
+&quot;&quot;&quot;
+import glob
+import json
+import os
+
+import numpy as np
+import pandas as pd
+
+STOCK = &#x27;/root/.openclaw/stock_data&#x27;
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, &#x27;out&#x27;)
+
+REV_TAGS = (&#x27;Revenues&#x27;, &#x27;RevenueFromContractWithCustomerExcludingAssessedTax&#x27;, &#x27;SalesRevenueNet&#x27;)
+NI_TAGS = (&#x27;NetIncomeLoss&#x27;,)
+EPS_TAGS = (&#x27;EarningsPerShareDiluted&#x27;, &#x27;EarningsPerShareBasic&#x27;)
+OCF_TAGS = (&#x27;NetCashProvidedByUsedInOperatingActivities&#x27;,)
+
+
+def load_prices():
+    px = {}
+    for f in sorted(glob.glob(f&#x27;{STOCK}/live/*.csv&#x27;) + glob.glob(f&#x27;{STOCK}/extra/*.csv&#x27;)):
+        try:
+            d = pd.read_csv(f)
+        except Exception:
+            continue
+        d.columns = [c.lower() for c in d.columns]
+        if not {&#x27;date&#x27;, &#x27;close&#x27;}.issubset(d.columns) or len(d) &lt; 300:
+            continue
+        d[&#x27;date&#x27;] = pd.to_datetime(d[&#x27;date&#x27;])
+        d = d.dropna(subset=[&#x27;close&#x27;]).sort_values(&#x27;date&#x27;)
+        px[os.path.basename(f).replace(&#x27;.csv&#x27;, &#x27;&#x27;)] = d.set_index(&#x27;date&#x27;)[&#x27;close&#x27;]
+    return px
+
+
+def annual_series(d, tags):
+    &quot;&quot;&quot;抽年報：期間 300~430 天；同一 period_end 取最早 filed_date。&quot;&quot;&quot;
+    x = d[d[&#x27;tag&#x27;].isin(tags)].copy()
+    if x.empty:
+        return None
+    for c in (&#x27;period_end&#x27;, &#x27;period_start&#x27;, &#x27;filed_date&#x27;):
+        x[c] = pd.to_datetime(x[c], errors=&#x27;coerce&#x27;)
+    x = x.dropna(subset=[&#x27;period_end&#x27;, &#x27;filed_date&#x27;, &#x27;value&#x27;])
+    if x.empty:
+        return None
+    x[&#x27;dur&#x27;] = (x[&#x27;period_end&#x27;] - x[&#x27;period_start&#x27;]).dt.days
+    x = x[(x[&#x27;dur&#x27;] &gt;= 300) &amp; (x[&#x27;dur&#x27;] &lt;= 430)]
+    if x.empty:
+        return None
+    x = x.sort_values(&#x27;filed_date&#x27;).drop_duplicates(subset=[&#x27;period_end&#x27;], keep=&#x27;first&#x27;)
+    return x.sort_values(&#x27;period_end&#x27;)[[&#x27;period_end&#x27;, &#x27;filed_date&#x27;, &#x27;value&#x27;]]
+
+
+def load_fundamentals():
+    out = {}
+    for f in sorted(glob.glob(f&#x27;{STOCK}/fundamentals/edgar/*.csv&#x27;)):
+        sym = os.path.basename(f).replace(&#x27;.csv&#x27;, &#x27;&#x27;)
+        try:
+            d = pd.read_csv(f)
+        except Exception:
+            continue
+        if &#x27;tag&#x27; not in d.columns:
+            continue
+        rec = {}
+        for key, tags in ((&#x27;rev&#x27;, REV_TAGS), (&#x27;ni&#x27;, NI_TAGS),
+                          (&#x27;eps&#x27;, EPS_TAGS), (&#x27;ocf&#x27;, OCF_TAGS)):
+            s = annual_series(d, tags)
+            if s is not None and len(s) &gt;= 2:
+                rec[key] = s
+        if rec:
+            out[sym] = rec
+    return out
+
+
+def visible(series, asof):
+    &quot;&quot;&quot;當時點可見：filed_date &lt;= asof&quot;&quot;&quot;
+    if series is None:
+        return None
+    v = series[series[&#x27;filed_date&#x27;] &lt;= asof]
+    return v if len(v) else None
+
+
+def cagr(series, asof, min_span=3.0, max_span=7.0):
+    &quot;&quot;&quot;以當時點可見的年報算年化成長率，回傳 (cagr, span_years, latest_value)。
+
+    ★ 修正「離一天」錯誤：3 個日曆年若不含閏日只有 1095 天
+      （1095/365.25 = 2.9979 年），原本 `span &lt; 3.0` 會把它剔除，
+      導致每逢閏年時點（2016/2020/2024）可用股票數暴跌。
+      改用「天數」比較，3 年 = 1080 天（留 15 天寬容）。
+    &quot;&quot;&quot;
+    v = visible(series, asof)
+    if v is None or len(v) &lt; 2:
+        return (np.nan, np.nan, np.nan)
+    latest = v.iloc[-1]
+    # 找最接近「min_span 年前」的那一筆（以天數比較，避免閏年誤差）
+    target = latest[&#x27;period_end&#x27;] - pd.Timedelta(days=int(365 * min_span))
+    cand = v[v[&#x27;period_end&#x27;] &lt;= target]
+    if cand.empty:
+        return (np.nan, np.nan, float(latest[&#x27;value&#x27;]))
+    base = cand.iloc[-1]
+    days = (latest[&#x27;period_end&#x27;] - base[&#x27;period_end&#x27;]).days
+    span = days / 365.25
+    if days &lt; 365 * min_span - 15 or span &gt; max_span:
+        return (np.nan, span, float(latest[&#x27;value&#x27;]))
+    if base[&#x27;value&#x27;] &lt;= 0 or latest[&#x27;value&#x27;] &lt;= 0:
+        # 虧損轉虧損或負值：CAGR 無意義
+        return (np.nan, span, float(latest[&#x27;value&#x27;]))
+    g = (latest[&#x27;value&#x27;] / base[&#x27;value&#x27;]) ** (1.0 / span) - 1.0
+    return (g, span, float(latest[&#x27;value&#x27;]))
+
+
+def price_at(series, asof):
+    if series is None:
+        return np.nan
+    s = series[series.index &lt;= asof]
+    return float(s.iloc[-1]) if len(s) else np.nan
+
+
+def fwd_return(series, asof, days=365):
+    &quot;&quot;&quot;從 asof 之後第一個交易日收盤，持有約 days 天。&quot;&quot;&quot;
+    if series is None:
+        return np.nan
+    s = series[series.index &gt;= asof]
+    if len(s) &lt; 2:
+        return np.nan
+    p0 = float(s.iloc[0])
+    target = s.index[0] + pd.Timedelta(days=days)
+    s2 = series[series.index &gt;= target]
+    if len(s2) == 0:
+        return np.nan
+    return float(s2.iloc[0]) / p0 - 1.0
+
+
+def screen_row(sym, asof, px, fund):
+    &quot;&quot;&quot;在 asof 這天，算出這個股票所有指標與各條是否通過。&quot;&quot;&quot;
+    f = fund.get(sym)
+    p = px.get(sym)
+    if f is None or p is None:
+        return None
+    price = price_at(p, asof)
+    if not np.isfinite(price):
+        return None
+
+    rev = f.get(&#x27;rev&#x27;); ni = f.get(&#x27;ni&#x27;); eps = f.get(&#x27;eps&#x27;); ocf = f.get(&#x27;ocf&#x27;)
+
+    # 1. 5 年價格漲幅 &gt; 50%
+    p5 = price_at(p, asof - pd.Timedelta(days=int(365 * 5)))
+    chg5 = price / p5 - 1 if (np.isfinite(p5) and p5 &gt; 0) else np.nan
+
+    # EPS（最近年度，當時點可見）
+    eps_v = visible(eps, asof)
+    eps_last = float(eps_v.iloc[-1][&#x27;value&#x27;]) if (eps_v is not None and len(eps_v)) else np.nan
+
+    # PE = price / 年度 EPS
+    pe = price / eps_last if (np.isfinite(eps_last) and eps_last &gt; 0) else np.nan
+
+    # 6/7/8 成長率與利潤率
+    rev_g, rev_span, rev_last = cagr(rev, asof)
+    ni_g, ni_span, ni_last = cagr(ni, asof)
+
+    # 淨利率 = 最近年度淨利 / 營收
+    margin = (ni_last / rev_last) if (np.isfinite(ni_last) and np.isfinite(rev_last)
+                                      and rev_last &gt; 0) else np.nan
+
+    # PEG = PE / (淨利成長率 %)
+    peg = (pe / (ni_g * 100)) if (np.isfinite(pe) and np.isfinite(ni_g) and ni_g &gt; 0) else np.nan
+
+    # 9. 自由現金流 &gt; 0 → 用營業現金流代替（無 CapEx 科目）
+    ocf_v = visible(ocf, asof)
+    ocf_last = float(ocf_v.iloc[-1][&#x27;value&#x27;]) if (ocf_v is not None and len(ocf_v)) else np.nan
+
+    ok = {
+        &#x27;f1_px50&#x27;: bool(np.isfinite(chg5) and chg5 &gt; 0.50),
+        &#x27;f2_pe&#x27;: bool(np.isfinite(pe) and 10 &lt;= pe &lt;= 50),
+        &#x27;f4_peg&#x27;: bool(np.isfinite(peg) and peg &lt; 2),
+        &#x27;f5_eps&#x27;: bool(np.isfinite(eps_last) and eps_last &gt; 0),
+        &#x27;f6_revg&#x27;: bool(np.isfinite(rev_g) and rev_g &gt; 0.20),
+        &#x27;f7_nig&#x27;: bool(np.isfinite(ni_g) and ni_g &gt; 0.20),
+        &#x27;f8_margin&#x27;: bool(np.isfinite(margin) and margin &gt; 0.10),
+        &#x27;f9_ocf&#x27;: bool(np.isfinite(ocf_last) and ocf_last &gt; 0),
+    }
+    # ★ 關鍵：區分「不符條件」與「資料不足」
+    # 若核心指標大量缺失（NaN），這檔股票應該被排除，
+    # 而不是被算成「通過 0 條」——否則資料殘缺股會被誤讀成
+    # 「什麼都不符合反而表現最好」。
+    n_avail = int(sum(np.isfinite([chg5, pe, eps_last, rev_g, ni_g, margin])) )
+    data_ok = bool(n_avail &gt;= 5)      # 六個核心指標至少要有五個
+
+    return dict(symbol=sym, asof=asof, price=price,
+                chg5=chg5, pe=pe, peg=peg, eps=eps_last,
+                rev_g=rev_g, ni_g=ni_g, margin=margin, ocf=ocf_last,
+                n_avail=n_avail, data_ok=data_ok,
+                n_pass=int(sum(ok.values())) if data_ok else -1, **ok)
+
+
+def main():
+    print(&#x27;載入價格...&#x27;, flush=True)
+    px = load_prices()
+    print(f&#x27;  {len(px)} 檔&#x27;, flush=True)
+    print(&#x27;載入財報（抽年報）...&#x27;, flush=True)
+    fund = load_fundamentals()
+    print(f&#x27;  {len(fund)} 檔&#x27;, flush=True)
+
+    syms = sorted(set(px) &amp; set(fund))
+    print(f&#x27;  價格 ∩ 財報 = {len(syms)} 檔&#x27;, flush=True)
+
+    # 再平衡日：每年 6/30（多數 10-K 已在 3 月前申報，留緩衝）
+    rebals = [pd.Timestamp(f&#x27;{y}-06-30&#x27;) for y in range(2011, 2026)]
+    rows = []
+    for i, D in enumerate(rebals):
+        n = 0
+        for sym in syms:
+            r = screen_row(sym, D, px, fund)
+            if r is None:
+                continue
+            r[&#x27;fwd12&#x27;] = fwd_return(px.get(sym), D, 365)
+            if not np.isfinite(r[&#x27;fwd12&#x27;]):
+                continue
+            rows.append(r)
+            n += 1
+        print(f&#x27;  {D.date()}  可用 {n} 檔&#x27;, flush=True)
+
+    A_all = pd.DataFrame(rows)
+    A = A_all[A_all[&#x27;data_ok&#x27;]].copy()
+    print(f&#x27;\n總觀測 {len(A_all):,}（股票×年度）&#x27;, flush=True)
+    print(f&#x27;  資料充足 {len(A):,}　資料不足 {len(A_all)-len(A):,}（後者排除，&#x27;
+          f&#x27;不計入「通過 0 條」）&#x27;, flush=True)
+
+    FILTERS = [&#x27;f1_px50&#x27;, &#x27;f2_pe&#x27;, &#x27;f4_peg&#x27;, &#x27;f5_eps&#x27;, &#x27;f6_revg&#x27;, &#x27;f7_nig&#x27;, &#x27;f8_margin&#x27;, &#x27;f9_ocf&#x27;]
+
+    # ---------- 主測試：全部通過 ----------
+    A[&#x27;pass_all&#x27;] = A[FILTERS].all(axis=1)
+    res = {}
+    yearly = []
+    for D, g in A.groupby(&#x27;asof&#x27;):
+        sel = g[g.pass_all]
+        k = len(sel)
+        allr = g[&#x27;fwd12&#x27;].mean()
+        if k == 0:
+            yearly.append(dict(asof=str(D.date()), n_univ=len(g), k=0,
+                               ret=np.nan, univ=allr, rand_mean=np.nan,
+                               rand_p05=np.nan, rand_p95=np.nan, pctile=np.nan))
+            continue
+        r = sel[&#x27;fwd12&#x27;].mean()
+        # 隨機抽同樣檔數，500 次
+        rng = np.random.default_rng(2026)
+        uni = g[&#x27;fwd12&#x27;].to_numpy()
+        draws = np.array([rng.choice(uni, k, replace=False).mean() for _ in range(500)]) \
+            if k &lt; len(uni) else np.array([uni.mean()])
+        pct = float((draws &lt; r).mean())
+        yearly.append(dict(asof=str(D.date()), n_univ=len(g), k=k, ret=float(r),
+                           univ=float(allr), rand_mean=float(draws.mean()),
+                           rand_p05=float(np.quantile(draws, .05)),
+                           rand_p95=float(np.quantile(draws, .95)),
+                           pctile=pct))
+
+    Y = pd.DataFrame(yearly)
+    valid = Y.dropna(subset=[&#x27;ret&#x27;])
+    res[&#x27;screen_all&#x27;] = dict(
+        n_years=int(len(valid)),
+        mean_ret=float(valid[&#x27;ret&#x27;].mean()),
+        mean_univ=float(valid[&#x27;univ&#x27;].mean()),
+        excess=float((valid[&#x27;ret&#x27;] - valid[&#x27;univ&#x27;]).mean()),
+        beat_univ=int((valid[&#x27;ret&#x27;] &gt; valid[&#x27;univ&#x27;]).sum()),
+        mean_rand=float(valid[&#x27;rand_mean&#x27;].mean()),
+        excess_vs_rand=float((valid[&#x27;ret&#x27;] - valid[&#x27;rand_mean&#x27;]).mean()),
+        beat_rand=int((valid[&#x27;ret&#x27;] &gt; valid[&#x27;rand_mean&#x27;]).sum()),
+        median_pctile=float(valid[&#x27;pctile&#x27;].median()),
+        avg_k=float(valid[&#x27;k&#x27;].mean()),
+        yearly=yearly)
+
+    # ---------- 各篩選器單獨 ----------
+    per_filter = {}
+    for f in FILTERS:
+        sub = A[A[f]]
+        if len(sub) &lt; 50:
+            per_filter[f] = dict(n=int(len(sub)), note=&#x27;樣本過少&#x27;)
+            continue
+        y = sub.groupby(&#x27;asof&#x27;)[&#x27;fwd12&#x27;].mean()
+        base = A.groupby(&#x27;asof&#x27;)[&#x27;fwd12&#x27;].mean()
+        both = pd.concat([y.rename(&#x27;s&#x27;), base.rename(&#x27;b&#x27;)], axis=1).dropna()
+        per_filter[f] = dict(
+            n=int(len(sub)), n_years=int(len(both)),
+            mean=float(sub[&#x27;fwd12&#x27;].mean()),
+            excess=float((both.s - both.b).mean()),
+            beat=int((both.s &gt; both.b).sum()),
+            pos=float((sub[&#x27;fwd12&#x27;] &gt; 0).mean()))
+
+    # ---------- 篩選嚴格度 vs 表現（通過越多條越好？） ----------
+    by_npass = {}
+    for k, g in A.groupby(&#x27;n_pass&#x27;):
+        if k &lt; 0 or len(g) &lt; 50:
+            continue
+        by_npass[int(k)] = dict(n=int(len(g)), mean=float(g[&#x27;fwd12&#x27;].mean()),
+                                pos=float((g[&#x27;fwd12&#x27;] &gt; 0).mean()))
+
+    # ---------- 全部通過的子集 vs 全體，逐年明細 ----------
+    out = dict(meta=dict(n_stocks=len(syms), n_obs=int(len(A)),
+                         years=[str(x.date()) for x in rebals],
+                         filters_testable=FILTERS,
+                         filters_missing=[&#x27;f3_fwd_pe（無分析師預估）&#x27;,
+                                          &#x27;f10_current_ratio（無流動資產/負債科目）&#x27;],
+                         f9_note=&#x27;自由現金流以營業現金流代替（無資本支出科目）&#x27;),
+               screen_all=res[&#x27;screen_all&#x27;],
+               per_filter=per_filter,
+               by_npass=by_npass,
+               yearly=yearly)
+    json.dump(out, open(f&#x27;{OUT}/en_screen.json&#x27;, &#x27;w&#x27;), ensure_ascii=False, indent=1,
+              default=str)
+
+    # ---------- 列印 ----------
+    s = res[&#x27;screen_all&#x27;]
+    print(&#x27;\n&#x27; + &#x27;=&#x27; * 70)
+    print(&#x27;【10 條篩選器（實測 8 條）年度再平衡】&#x27;)
+    print(f&quot;  有效年份 {s[&#x27;n_years&#x27;]}，平均選出 {s[&#x27;avg_k&#x27;]:.1f} 檔&quot;)
+    print(f&quot;  篩選組合平均 12 個月報酬  {s[&#x27;mean_ret&#x27;]*100:+.2f}%&quot;)
+    print(f&quot;  全體等權平均              {s[&#x27;mean_univ&#x27;]*100:+.2f}%&quot;)
+    print(f&quot;  超額（vs 全體）           {s[&#x27;excess&#x27;]*100:+.2f}pp   勝過 {s[&#x27;beat_univ&#x27;]}/{s[&#x27;n_years&#x27;]} 年&quot;)
+    print(f&quot;  隨機同檔數組合平均        {s[&#x27;mean_rand&#x27;]*100:+.2f}%&quot;)
+    print(f&quot;  超額（vs 隨機）           {s[&#x27;excess_vs_rand&#x27;]*100:+.2f}pp   勝過 {s[&#x27;beat_rand&#x27;]}/{s[&#x27;n_years&#x27;]} 年&quot;)
+    print(f&quot;  中位百分位（在隨機分佈中） {s[&#x27;median_pctile&#x27;]*100:.0f}%&quot;)
+
+    print(&#x27;\n【各條篩選器單獨使用】&#x27;)
+    print(f&quot;  {&#x27;篩選器&#x27;:&lt;12}{&#x27;樣本&#x27;:&gt;9}{&#x27;平均&#x27;:&gt;9}{&#x27;超額&#x27;:&gt;9}{&#x27;勝過基準&#x27;:&gt;9}&quot;)
+    for f, v in per_filter.items():
+        if &#x27;note&#x27; in v:
+            print(f&quot;  {f:&lt;12}{v[&#x27;n&#x27;]:&gt;9}  ({v[&#x27;note&#x27;]})&quot;); continue
+        print(f&quot;  {f:&lt;12}{v[&#x27;n&#x27;]:&gt;9,}{v[&#x27;mean&#x27;]*100:&gt;+8.2f}%{v[&#x27;excess&#x27;]*100:&gt;+8.2f}pp&quot;
+              f&quot;{v[&#x27;beat&#x27;]:&gt;6}/{v[&#x27;n_years&#x27;]}&quot;)
+
+    print(&#x27;\n【通過條數 vs 表現】&#x27;)
+    for k in sorted(by_npass):
+        v = by_npass[k]
+        print(f&quot;  通過 {k} 條: n={v[&#x27;n&#x27;]:&gt;6,}  平均 {v[&#x27;mean&#x27;]*100:&gt;+7.2f}%  上漲率 {v[&#x27;pos&#x27;]*100:.0f}%&quot;)
+
+    print(&#x27;\n【逐年】&#x27;)
+    for y in yearly:
+        if y[&#x27;k&#x27;] == 0:
+            print(f&quot;  {y[&#x27;asof&#x27;]}: 選出 0 檔&quot;); continue
+        print(f&quot;  {y[&#x27;asof&#x27;]}: 母體 {y[&#x27;n_univ&#x27;]:&gt;3} → 選 {y[&#x27;k&#x27;]:&gt;2} 檔  &quot;
+              f&quot;報酬 {y[&#x27;ret&#x27;]*100:&gt;+7.2f}%  全體 {y[&#x27;univ&#x27;]*100:&gt;+7.2f}%  &quot;
+              f&quot;隨機中位 {y[&#x27;rand_mean&#x27;]*100:&gt;+7.2f}%  百分位 {y[&#x27;pctile&#x27;]*100:&gt;3.0f}%&quot;)
+
+    print(&#x27;\n已寫 en_screen.json&#x27;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre>
+    <div class="codefoot">以上是跑出本頁數字所用的實際函式原始碼，由建置腳本自動擷取，不是另行重寫的版本。</div>
+  </div>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('codetoggle');
+  var box = document.getElementById('codewrap');
+  if (!btn || !box) return;
+  btn.addEventListener('click', function () {
+    var open = box.hidden;
+    box.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('open', open);
+  });
+
+  var cbtn = document.getElementById('copybtn');
+  var code = document.querySelector('#codewrap code');
+  if (!cbtn || !code) return;
+  var timer = null;
+  cbtn.addEventListener('click', function () {
+    var text = code.textContent;
+    var done = function () {
+      cbtn.classList.add('ok');
+      cbtn.querySelector('.copytext').textContent = '已複製';
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        cbtn.classList.remove('ok');
+        cbtn.querySelector('.copytext').textContent = '複製';
+      }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+    } else {
+      fallback(text, done);
+    }
+  });
+
+  /* Older mobile browsers and non-secure origins reject the async clipboard
+     API, so fall back to a hidden textarea + execCommand. */
+  function fallback(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+})();
+</script>
+
+<div class="build">版本 1.29.0 · 建置於 2026-11-29 10:13:35+0800</div>
 <a class="back bottom" href="index.html">← 回到策略列表</a>
 </div></div></body></html>

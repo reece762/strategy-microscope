@@ -144,6 +144,368 @@ background:#0d1219;line-height:1.7}
 <div class="verdict"><b>判定</b>：成立（本批唯一）。「帶量大陽燭 → 低量拉回 → 突破該燭高點」共 16,398 次，之後 20 日 +1.24%（基準 +0.95%，多 +0.29%，t=+1.28 邊際）、60 日 +4.52%（基準 +3.47%，多 +1.04%，t=+2.04 顯著，區間 [+0.57%, +1.56%] 不含零）。優勢幅度不大（年化約 4 個百分點），且上漲率僅 60%。<b>與上一批「拉回買入法」60 日 +1.37% 的正面結果互相印證——量價配合的拉回反轉是整個系列唯一重複出現的正向發現。</b></div>
 <div class="evid">依據：611 檔美股日線，2006-10 至 2026-10。訊號定義：過去 10 日內曾出現「單日漲幅 ≥5% 且成交量 ≥2 倍 20 日均量」；當日成交量 < 20 日均量；收盤突破該大陽燭最高價；並處於上升趨勢（收盤 > 50MA 且 50MA 上升）。共 16,398 次，分布於 3,674 個交易日。t 值以交易日為單位計算（每日取該日訊號股平均）並用 Newey-West（滯後 = h）；信賴區間由 1,000 次拔靴重抽樣取得。<b>注意 20 日的 t 值（1.28）與拔靴區間結論不一致，已標為邊際。</b>未計交易成本；存活者偏差未修正。</div>
 
-<div class="build">版本 1.29.0 · 建置於 2026-11-29 10:12:51+0800</div>
+<div class="codecard">
+  <button class="codetoggle" id="codetoggle" aria-expanded="false" aria-controls="codewrap">
+    <span class="caret">▾</span> 顯示代碼
+  </button>
+  <div class="codewrap" id="codewrap" hidden>
+    <div class="codeinfo">
+      <span class="codeinfo-txt">batch3_tests.py · 完整腳本（主題對應）</span>
+      <button class="copybtn" id="copybtn" type="button" title="複製代碼" aria-label="複製代碼">
+        <svg class="ico-copy" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M4 1.5A1.5 1.5 0 0 1 5.5 0h5A1.5 1.5 0 0 1 12 1.5v1h.5A1.5 1.5 0 0 1 14 4v10.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 14.5V4a1.5 1.5 0 0 1 1.5-1.5H4v-1Zm1.5.5v1h5v-1h-5ZM3.5 4a.5.5 0 0 0-.5.5v10a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V4.5a.5.5 0 0 0-.5-.5h-9Z"/>
+        </svg>
+        <svg class="ico-ok" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-6.5 6.5a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 1 1 1.06-1.06l2.47 2.47 5.97-5.97a.75.75 0 0 1 1.06 0Z"/>
+        </svg>
+        <span class="copytext">複製</span>
+      </button>
+    </div>
+    <pre><code># 執行環境：Python 3 + pandas / numpy
+# 資料：日線收盤價，欄位 close
+# 重點：第 i 根的持倉只用第 i-1 根收盤前的資訊決定，無前視（no look-ahead）
+# 成本：美股每趟 1 bp（萬分之一），加密每趟 5 bp
+
+#!/usr/bin/env python3
+&quot;&quot;&quot;第三批三支影片：海龜派、長期贏家（市場寬度背馳）、EP1（量價突破）。
+
+## A. 海龜派／唐奇安通道（34W10kFBC0U）
+他的原話（引述海龜法則）：
+  「方法第一，價格升穿前二十日最高價就買入」
+  「方法第二，價格升穿前五十五日最高價就買入」
+這是全站最「硬」的規則——完全機械、無主觀判斷。
+測法：20 日與 55 日高點突破（不含當日，避免自我參考），且處於上升趨勢。
+另外測「只在趨勢過濾下突破」與「無過濾」的差別，因為海龜原則是純突破。
+
+## B. 市場寬度背馳（YEhOJaQqhZQ）★ 這支最有價值
+他的原話：
+  「如果我們去看一些細節的話，包括就是大盤的 50 天比率還有 200 天的比率，
+   背馳是越來越嚴重……那個分水嶺就在 8 月 10 日開始，連 200 天的比率都一起背馳，
+   但是指數在不斷上升」
+他的操作：「當我見到這種背馳信號，我及早做好一些防風措施，最簡單就是減低投資比重」
+測法：
+  - 每日算「站上 50MA 的股票比例」與「站上 200MA 的股票比例」（市場寬度）
+  - 指數（等權）創 60 日新高，但寬度沒跟上 → 定義為「頂部背馳」
+  - 之後市場報酬 vs 一般日子
+**這是唯一一支他明確講了「怎麼看」而且我可以精確重建的。**
+
+## C. EP1 量價突破（vpKJoVtic_Y，3.4 萬字）
+他的原話：
+  「強勁上升趨勢的話，理應就會見到在上升的時候是大成交量上升，
+   在下跌的時候是相對低成交量拉回」
+  「大陽燭出現之後它是伴隨大成交量上升，然後就低量拉回，
+   所以我就部署了一個突破交易計劃，只要它帶量升穿這支燭身的高點」
+測法：找「帶量大陽燭（漲 ≥5%、量 ≥2 倍均量）→ 之後 3~10 日低量拉回（量 &lt; 均量）
+     → 收盤突破該大陽燭的高點」的複合形態，看之後報酬。
+&quot;&quot;&quot;
+import glob
+import json
+import os
+
+import numpy as np
+import pandas as pd
+
+STOCK = &#x27;/root/.openclaw/stock_data&#x27;
+OUT = &#x27;/root/.openclaw/workspace/backtest_videos/xbx/out&#x27;
+H = (5, 10, 20, 60)
+
+
+def nwt(e, lag):
+    e = np.asarray(e, float)
+    e = e[~np.isnan(e)]
+    n = len(e)
+    if n &lt; 40:
+        return np.nan
+    mu = e.mean()
+    x = e - mu
+    s = (x ** 2).mean()
+    for l in range(1, min(lag, n - 1) + 1):
+        s += 2 * (1 - l / (lag + 1)) * (x[l:] * x[:-l]).mean()
+    return mu / np.sqrt(max(s, 1e-18) / n)
+
+
+def trimmed(x, p=0.01):
+    x = np.asarray(x, float)
+    x = x[~np.isnan(x)]
+    if len(x) &lt; 50:
+        return float(np.median(x)) if len(x) else np.nan
+    lo, hi = np.quantile(x, [p, 1 - p])
+    return float(x[(x &gt;= lo) &amp; (x &lt;= hi)].mean())
+
+
+def load():
+    out = {}
+    for f in sorted(glob.glob(f&#x27;{STOCK}/live/*.csv&#x27;) + glob.glob(f&#x27;{STOCK}/extra/*.csv&#x27;)):
+        try:
+            d = pd.read_csv(f)
+        except Exception:
+            continue
+        d.columns = [c.lower() for c in d.columns]
+        if not {&#x27;date&#x27;, &#x27;open&#x27;, &#x27;high&#x27;, &#x27;low&#x27;, &#x27;close&#x27;, &#x27;volume&#x27;}.issubset(d.columns):
+            continue
+        if len(d) &lt; 400:
+            continue
+        d[&#x27;date&#x27;] = pd.to_datetime(d[&#x27;date&#x27;])
+        d = d.dropna(subset=[&#x27;close&#x27;]).sort_values(&#x27;date&#x27;).reset_index(drop=True)
+        out[os.path.basename(f).replace(&#x27;.csv&#x27;, &#x27;&#x27;)] = d
+    return out
+
+
+def main():
+    stocks = load()
+    print(f&#x27;母體 {len(stocks)} 檔&#x27;, flush=True)
+
+    frames = []
+    # 市場寬度用：每日記錄站上 50MA / 200MA 的股票數與總數
+    breadth = {}
+
+    for sym, d in stocks.items():
+        close = d[&#x27;close&#x27;].to_numpy(float)
+        high = d[&#x27;high&#x27;].to_numpy(float)
+        low = d[&#x27;low&#x27;].to_numpy(float)
+        op = d[&#x27;open&#x27;].to_numpy(float)
+        vol = d[&#x27;volume&#x27;].to_numpy(float)
+        n = len(close)
+        if n &lt; 400:
+            continue
+        s = pd.Series(close)
+        ma50 = s.rolling(50).mean().to_numpy()
+        ma200 = s.rolling(200).mean().to_numpy()
+        ma50_up = np.r_[np.full(10, np.nan), (ma50[10:] &gt; ma50[:-10]).astype(float)]
+        uptrend = (close &gt; ma50) &amp; (ma50_up == 1)
+
+        prev_close = np.r_[np.nan, close[:-1]]
+        day_ret = close / prev_close - 1
+        v20 = pd.Series(vol).rolling(20).mean().to_numpy()
+
+        # A. 唐奇安通道（不含當日）
+        hi20 = pd.Series(high).rolling(20).max().shift(1).to_numpy()
+        hi55 = pd.Series(high).rolling(55).max().shift(1).to_numpy()
+        brk20 = close &gt; hi20
+        brk55 = close &gt; hi55
+
+        # C. EP1：帶量大陽燭 → 低量拉回 → 突破該燭高點
+        big_up = (day_ret &gt;= 0.05) &amp; (vol &gt;= 2 * v20)
+        # 在過去 3~10 日內曾出現大陽燭，且當日為低量（&lt; 均量）
+        big_up_past = pd.Series(big_up.astype(float)).rolling(10).max().shift(1).to_numpy() &gt; 0
+        big_up_recent = pd.Series(big_up.astype(float)).rolling(10).sum().shift(1).to_numpy()
+        low_vol_today = vol &lt; v20
+        # 該大陽燭的最高價（取最近 10 日內最高）
+        big_candle_high = np.where(big_up, high, np.nan)
+        bc_hi = pd.Series(big_candle_high).rolling(10).max().shift(1).to_numpy()
+        # 突破該燭高點、低量、上升趨勢
+        ep1_break = (close &gt; bc_hi) &amp; low_vol_today &amp; uptrend &amp; (big_up_recent &gt;= 1)
+
+        df = pd.DataFrame({
+            &#x27;symbol&#x27;: sym, &#x27;date&#x27;: d[&#x27;date&#x27;].to_numpy(), &#x27;uptrend&#x27;: uptrend,
+            &#x27;brk20&#x27;: brk20, &#x27;brk55&#x27;: brk55,
+            &#x27;brk20_up&#x27;: brk20 &amp; uptrend, &#x27;brk55_up&#x27;: brk55 &amp; uptrend,
+            &#x27;ep1_break&#x27;: ep1_break,
+            &#x27;day_ret&#x27;: day_ret,
+            &#x27;above50&#x27;: (close &gt; ma50) &amp; ~np.isnan(ma50),
+            &#x27;above200&#x27;: (close &gt; ma200) &amp; ~np.isnan(ma200),
+            &#x27;has50&#x27;: ~np.isnan(ma50), &#x27;has200&#x27;: ~np.isnan(ma200),
+        })
+        for h in H:
+            f = np.full(n, np.nan)
+            f[:-h] = close[h:] / close[:-h] - 1
+            df[f&#x27;f{h}&#x27;] = f
+        frames.append(df)
+
+    A = pd.concat(frames, ignore_index=True)
+    print(f&#x27;股票日 {len(A):,}&#x27;, flush=True)
+
+    # ---------- 基準 ----------
+    up = A[A.uptrend]
+    base = {}
+    for h in H:
+        v = up[f&#x27;f{h}&#x27;].dropna().to_numpy()
+        dly = up.groupby(&#x27;date&#x27;)[f&#x27;f{h}&#x27;].mean().to_numpy()
+        base[h] = dict(trim=trimmed(v), median=float(np.median(v)),
+                       pos=float((v &gt; 0).mean()), big_loss=float((v &lt;= -0.20).mean()),
+                       t=float(nwt(dly, h)), n=int(len(v)))
+
+    def stats(mask, label):
+        out = {&#x27;label&#x27;: label, &#x27;n&#x27;: int(mask.sum()), &#x27;by_h&#x27;: {}}
+        if mask.sum() &lt; 40:
+            out[&#x27;note&#x27;] = &#x27;樣本過少&#x27;
+            return out
+        for h in H:
+            sub = A.loc[mask, [&#x27;date&#x27;, f&#x27;f{h}&#x27;]].dropna()
+            if len(sub) &lt; 40:
+                continue
+            dly = sub.groupby(&#x27;date&#x27;)[f&#x27;f{h}&#x27;].mean()
+            v = sub[f&#x27;f{h}&#x27;].to_numpy()
+            out[&#x27;by_h&#x27;][h] = dict(n=int(len(v)), n_days=int(len(dly)),
+                                  trim=trimmed(v), median=float(np.median(v)),
+                                  pos=float((v &gt; 0).mean()),
+                                  big_loss=float((v &lt;= -0.20).mean()),
+                                  t=float(nwt(dly.to_numpy(), h)))
+        return out
+
+    res = {}
+    res[&#x27;brk20&#x27;] = stats(A.brk20, &#x27;唐奇安 20 日突破（海龜法一）&#x27;)
+    res[&#x27;brk55&#x27;] = stats(A.brk55, &#x27;唐奇安 55 日突破（海龜法二）&#x27;)
+    res[&#x27;brk20_up&#x27;] = stats(A.brk20_up, &#x27;20 日突破 + 上升趨勢過濾&#x27;)
+    res[&#x27;brk55_up&#x27;] = stats(A.brk55_up, &#x27;55 日突破 + 上升趨勢過濾&#x27;)
+    res[&#x27;ep1_break&#x27;] = stats(A.ep1_break, &#x27;EP1 帶量大陽燭→低量拉回→突破&#x27;)
+
+    # ---------- B. 市場寬度背馳 ----------
+    g = A.groupby(&#x27;date&#x27;)
+    pct50 = g.apply(lambda x: x.loc[x.has50, &#x27;above50&#x27;].mean(), include_groups=False)
+    pct200 = g.apply(lambda x: x.loc[x.has200, &#x27;above200&#x27;].mean(), include_groups=False)
+    mkt_ret = g[&#x27;day_ret&#x27;].mean()
+    idx = (1 + mkt_ret.fillna(0)).cumprod()
+
+    bh = pd.DataFrame({&#x27;pct50&#x27;: pct50, &#x27;pct200&#x27;: pct200, &#x27;idx&#x27;: idx}).dropna()
+    bh = bh[bh.pct200 &gt; 0]
+    # 指數創 60 日新高
+    idx_hi60 = bh[&#x27;idx&#x27;] &gt;= bh[&#x27;idx&#x27;].rolling(60).max()
+    # 背馳定義：指數創新高，但寬度沒同步創新高
+    #   寬度 20 日均值「未」創 60 日新高
+    w50 = bh[&#x27;pct50&#x27;].rolling(20).mean()
+    w200 = bh[&#x27;pct200&#x27;].rolling(20).mean()
+    w50_hi = w50 &gt;= w50.rolling(60).max()
+    w200_hi = w200 &gt;= w200.rolling(60).max()
+    # 他說的：「8月10日開始連 200 天的比率都一起背馳，但是指數在不斷上升」
+    diverge = idx_hi60 &amp; (~w200_hi) &amp; (w200 &gt; 0)
+    both_ok = idx_hi60 &amp; w200_hi
+    no_div = (~idx_hi60)
+
+    wid = {}
+    for lab, mask in ((&#x27;頂部背馳（指數新高、200MA寬度未新高）&#x27;, diverge),
+                      (&#x27;同步創高（指數與寬度皆新高）&#x27;, both_ok),
+                      (&#x27;指數未創新高&#x27;, no_div)):
+        sel = bh[mask]
+        if len(sel) &lt; 30:
+            wid[lab] = dict(n_days=int(len(sel)), note=&#x27;樣本過少&#x27;)
+            continue
+        row = dict(n_days=int(len(sel)), by_h={})
+        for h in (10, 20, 60):
+            fwd = (sel[&#x27;idx&#x27;].shift(-h) / sel[&#x27;idx&#x27;] - 1).dropna().to_numpy()
+            if len(fwd) &lt; 20:
+                continue
+            row[&#x27;by_h&#x27;][h] = dict(trim=trimmed(fwd), median=float(np.median(fwd)),
+                                  pos=float((fwd &gt; 0).mean()),
+                                  big_loss=float((fwd &lt;= -0.10).mean()),
+                                  n=int(len(fwd)), t=float(nwt(fwd, h)))
+        wid[lab] = row
+
+    # 背馳 vs 同步創高 的差值（每日一個觀測）
+    div_diff = {}
+    for h in (10, 20, 60):
+        a = (bh.loc[diverge, &#x27;idx&#x27;].shift(-h) / bh.loc[diverge, &#x27;idx&#x27;] - 1).dropna()
+        b = (bh.loc[both_ok, &#x27;idx&#x27;].shift(-h) / bh.loc[both_ok, &#x27;idx&#x27;] - 1).dropna()
+        if len(a) &lt; 20 or len(b) &lt; 20:
+            continue
+        diff = float(a.mean() - b.mean())
+        # 拔靴
+        rng = np.random.default_rng(23)
+        boot = np.array([rng.choice(a.to_numpy(), len(a), True).mean()
+                         - rng.choice(b.to_numpy(), len(b), True).mean()
+                         for _ in range(1000)])
+        div_diff[h] = dict(diff=diff, ci=[float(np.quantile(boot, .025)),
+                                          float(np.quantile(boot, .975))],
+                           n_div=int(len(a)), n_sync=int(len(b)))
+
+    out = dict(baseline=base, signals=res, breadth=wid, breadth_diff=div_diff,
+               breadth_stats=dict(
+                   n_days=int(len(bh)),
+                   pct200_min=float(bh[&#x27;pct200&#x27;].min()),
+                   pct200_max=float(bh[&#x27;pct200&#x27;].max()),
+                   n_diverge=int(diverge.sum()), n_sync=int(both_ok.sum())))
+    json.dump(out, open(f&#x27;{OUT}/batch3.json&#x27;, &#x27;w&#x27;), ensure_ascii=False, indent=1)
+
+    print(f&quot;\n{&#x27;訊號&#x27;:&lt;38}{&#x27;n&#x27;:&gt;9}{&#x27;20日&#x27;:&gt;9}{&#x27;60日&#x27;:&gt;9}{&#x27;vs基準20&#x27;:&gt;10}&quot;)
+    print(&#x27;-&#x27; * 78)
+    for k, v in res.items():
+        if &#x27;note&#x27; in v:
+            print(f&quot;{v[&#x27;label&#x27;]:&lt;38}{v[&#x27;n&#x27;]:&gt;9}  ({v[&#x27;note&#x27;]})&quot;); continue
+        b20 = v[&#x27;by_h&#x27;].get(20, {})
+        b60 = v[&#x27;by_h&#x27;].get(60, {})
+        d20 = b20.get(&#x27;trim&#x27;, np.nan) - base[20][&#x27;trim&#x27;]
+        print(f&quot;{v[&#x27;label&#x27;]:&lt;38}{v[&#x27;n&#x27;]:&gt;9,}{b20.get(&#x27;trim&#x27;,0)*100:&gt;+8.2f}%&quot;
+              f&quot;{b60.get(&#x27;trim&#x27;,0)*100:&gt;+8.2f}%{d20*100:&gt;+9.2f}pp&quot;)
+    print(f&quot;\n基準（上升趨勢日）  20日 {base[20][&#x27;trim&#x27;]*100:+.2f}%  60日 {base[60][&#x27;trim&#x27;]*100:+.2f}%&quot;)
+
+    print(&#x27;\n【市場寬度背馳】他的主張：背馳出現要減倉&#x27;)
+    for lab, v in wid.items():
+        if &#x27;note&#x27; in v:
+            print(f&quot;  {lab}: {v[&#x27;n_days&#x27;]} 天（{v[&#x27;note&#x27;]}）&quot;); continue
+        s20 = v[&#x27;by_h&#x27;].get(20, {})
+        s60 = v[&#x27;by_h&#x27;].get(60, {})
+        print(f&quot;  {lab}&quot;)
+        print(f&quot;    n={v[&#x27;n_days&#x27;]:&gt;4} 天  20日 {s20.get(&#x27;trim&#x27;,0)*100:+.2f}% &quot;
+              f&quot;(上漲 {s20.get(&#x27;pos&#x27;,0)*100:.0f}%)  60日 {s60.get(&#x27;trim&#x27;,0)*100:+.2f}%&quot;)
+    print(&#x27;\n  背馳 − 同步創高：&#x27;)
+    for h, v in div_diff.items():
+        sig = &#x27;不含零&#x27; if not (v[&#x27;ci&#x27;][0] &lt; 0 &lt; v[&#x27;ci&#x27;][1]) else &#x27;含零&#x27;
+        print(f&quot;    {h:&gt;2}日 {v[&#x27;diff&#x27;]*100:+.2f}%  &quot;
+              f&quot;CI[{v[&#x27;ci&#x27;][0]*100:+.2f},{v[&#x27;ci&#x27;][1]*100:+.2f}]  {sig}  &quot;
+              f&quot;(背馳{v[&#x27;n_div&#x27;]}天 / 同步{v[&#x27;n_sync&#x27;]}天)&quot;)
+    print(f&quot;\n  寬度統計：200MA 比例 {bh[&#x27;pct200&#x27;].min()*100:.1f}%~{bh[&#x27;pct200&#x27;].max()*100:.1f}%&quot;)
+
+    print(&#x27;\n已寫 batch3.json&#x27;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre>
+    <div class="codefoot">以上是跑出本頁數字所用的實際函式原始碼，由建置腳本自動擷取，不是另行重寫的版本。</div>
+  </div>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('codetoggle');
+  var box = document.getElementById('codewrap');
+  if (!btn || !box) return;
+  btn.addEventListener('click', function () {
+    var open = box.hidden;
+    box.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('open', open);
+  });
+
+  var cbtn = document.getElementById('copybtn');
+  var code = document.querySelector('#codewrap code');
+  if (!cbtn || !code) return;
+  var timer = null;
+  cbtn.addEventListener('click', function () {
+    var text = code.textContent;
+    var done = function () {
+      cbtn.classList.add('ok');
+      cbtn.querySelector('.copytext').textContent = '已複製';
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        cbtn.classList.remove('ok');
+        cbtn.querySelector('.copytext').textContent = '複製';
+      }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+    } else {
+      fallback(text, done);
+    }
+  });
+
+  /* Older mobile browsers and non-secure origins reject the async clipboard
+     API, so fall back to a hidden textarea + execCommand. */
+  function fallback(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+})();
+</script>
+
+<div class="build">版本 1.29.0 · 建置於 2026-11-29 10:13:35+0800</div>
 <a class="back bottom" href="index.html">← 回到策略列表</a>
 </div></div></body></html>

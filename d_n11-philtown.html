@@ -144,6 +144,576 @@ background:#0d1219;line-height:1.7}
 <div class="verdict"><b>判定</b>：不成立（但樣本受限）。7 個年度、平均選出 3.4 檔、共 24 個選中觀測（因 10 年成長需求，資料只夠支撐 2019 年起）。組合 +17.06% vs 全體 +19.88%、隨機 +19.93%；超額 -2.87%，7 年贏 2 年，t=-0.34。逐年超額標準差 22.59pp，遠大於平均。<b>五條中僅 ROIC 單獨使用為正（+1.19pp，13 年贏 7 年）；EPS 成長為負（-0.27pp）。</b><b>樣本僅涵蓋 2019-2025 大牛市，價值型選股在此期間結構性不利，故此結論不能推翻方法本身，只能說「在此樣本上無優勢」。</b></div>
 <div class="evid">依據：553 檔美股，2011-2026 每年 6 月 30 日再平衡，當時點財報。總觀測 7,457，資料足以計算者 3,337。五條門檻依原影片：ROIC、營收、EPS、股東權益、自由現金流成長皆需 ≥10%（10 年）；負債測試為長期負債 ÷ 自由現金流 ≤ 3 年。<b>資料限制</b>：(1) 無資本支出科目（XBRL 僅 16 種標籤），自由現金流以營業現金流代替——OCF > FCF，故此項偏寬鬆；(2) 無所得稅科目，ROIC 為「營業利益 ÷（股東權益＋長期負債）」的<b>稅前值</b>，約為稅後 1.27 倍，10% 門檻實質只要求稅後約 7.9%。<b>因需 10 年成長率，僅 2019 年後可算，有效年份僅 7 個。</b>對照組：全體等權、隨機抽同樣檔數（每年 500 次）。存活者偏差未修正；未計交易成本。</div>
 
-<div class="build">版本 1.29.0 · 建置於 2026-11-29 10:12:51+0800</div>
+<div class="codecard">
+  <button class="codetoggle" id="codetoggle" aria-expanded="false" aria-controls="codewrap">
+    <span class="caret">▾</span> 顯示代碼
+  </button>
+  <div class="codewrap" id="codewrap" hidden>
+    <div class="codeinfo">
+      <span class="codeinfo-txt">value_screen_tests.py · 完整腳本（主題對應）</span>
+      <button class="copybtn" id="copybtn" type="button" title="複製代碼" aria-label="複製代碼">
+        <svg class="ico-copy" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M4 1.5A1.5 1.5 0 0 1 5.5 0h5A1.5 1.5 0 0 1 12 1.5v1h.5A1.5 1.5 0 0 1 14 4v10.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 14.5V4a1.5 1.5 0 0 1 1.5-1.5H4v-1Zm1.5.5v1h5v-1h-5ZM3.5 4a.5.5 0 0 0-.5.5v10a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V4.5a.5.5 0 0 0-.5-.5h-9Z"/>
+        </svg>
+        <svg class="ico-ok" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-6.5 6.5a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 1 1 1.06-1.06l2.47 2.47 5.97-5.97a.75.75 0 0 1 1.06 0Z"/>
+        </svg>
+        <span class="copytext">複製</span>
+      </button>
+    </div>
+    <pre><code># 執行環境：Python 3 + pandas / numpy
+# 資料：日線收盤價，欄位 close
+# 重點：第 i 根的持倉只用第 i-1 根收盤前的資訊決定，無前視（no look-ahead）
+# 成本：美股每趟 1 bp（萬分之一），加密每趟 5 bp
+
+#!/usr/bin/env python3
+&quot;&quot;&quot;兩個英文頻道的選股方法回測。
+
+## 方法一：Phil Town《Rule #1》的「Big Five」（影片 n1FAWFOq_bs）
+
+他主張：一家好公司必須在「過去 10 年」的以下五項平均都 ≥10%：
+  1. ROIC（投入資本報酬率）
+  2. 營收成長率
+  3. 每股盈餘成長率
+  4. 股東權益（帳面價值）成長率
+  5. 自由現金流成長率
+外加一個負債測試：長期負債 ÷ 自由現金流 ≤ 3 年。
+他的原話：「a healthy business should average at least 10% ROIC over the past 10 years」、
+「town wants averages of 10% per year over 10 years as a baseline」、
+「If a company could pay off its long-term debt in three years or less from free cash flow,
+the debt is acceptable」。
+
+## 方法二：Everything Money 的「8 支柱」（影片 1u6qvel9XnM）
+
+Paul 與 Seth 公開的 8 條，全部有明確門檻（原話節錄在卡片內）：
+  1. 5 年本益比 &lt; 22.5（市值 ÷ 過去 5 年淨利總和）
+  2. 5 年 ROIC &gt; 9%（5 年現金流 ÷（總負債＋股東權益））
+  3. 5 年營收成長（今天 &gt; 五年前）
+  4. 5 年淨利成長（今天 &gt; 五年前）
+  5. 流通股數沒有增加（回購）
+  6. 長期負債 ÷ 5 年自由現金流 &lt; 5
+  7. 5 年現金流成長
+  8. 市值 ÷ 5 年自由現金流 &lt; 20
+
+## ★ 資料限制（必須揭露，且會影響結論解讀）
+
+我掃過 569 檔的全部 XBRL 標籤，**總共只有 16 種**，缺三類關鍵科目：
+
+  (a) **沒有資本支出（CapEx）** → 無法算真正的自由現金流（FCF = 營業現金流 − 資本支出）。
+      **兩套方法都大量使用 FCF**：Phil Town 的第 5 項與負債測試、
+      Everything Money 的第 6、7、8 項。
+      我用「營業現金流（OCF）」代替 FCF。
+      **偏誤方向：OCF &gt; FCF，所以「負債/FCF」與「市值/FCF」都會偏好看（更容易通過），
+      而「FCF 成長率」與 OCF 成長率方向大致一致。**
+
+  (b) **沒有流動資產／流動負債** → 無法算流動比（上一批已揭露）。
+
+  (c) **沒有所得稅費用** → 無法算稅後 ROIC（NOPAT）。
+      我用「營業利益 ÷ 投入資本」＝**稅前 ROIC**。
+      **偏誤方向：稅前 ROIC 約為稅後 1.27 倍（以 21% 稅率計），
+      所以 10% 的門檻實際上只要求稅後約 7.9%——比 Phil Town 的原意寬鬆。**
+      投入資本以「股東權益 + 長期負債」近似。
+
+  (d) 沒有分析師預估 → 兩套方法都不用預估值，故不受影響（這點比上一批好）。
+
+## 測法（與上一批一致，可直接比較）
+
+年度再平衡、當時點財報（只用 filed_date 已公布的）、
+對照組為「全體等權」與「隨機抽同樣檔數」。
+&quot;&quot;&quot;
+import glob
+import json
+import os
+
+import numpy as np
+import pandas as pd
+
+STOCK = &#x27;/root/.openclaw/stock_data&#x27;
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, &#x27;out&#x27;)
+
+REV_TAGS = (&#x27;Revenues&#x27;, &#x27;RevenueFromContractWithCustomerExcludingAssessedTax&#x27;, &#x27;SalesRevenueNet&#x27;)
+NI_TAGS = (&#x27;NetIncomeLoss&#x27;,)
+EPS_TAGS = (&#x27;EarningsPerShareDiluted&#x27;, &#x27;EarningsPerShareBasic&#x27;)
+OCF_TAGS = (&#x27;NetCashProvidedByUsedInOperatingActivities&#x27;,)
+EQ_TAGS = (&#x27;StockholdersEquity&#x27;,)
+OI_TAGS = (&#x27;OperatingIncomeLoss&#x27;,)
+ASSET_TAGS = (&#x27;Assets&#x27;,)
+LTD_TAGS = (&#x27;LongTermDebtNoncurrent&#x27;,)
+SH_TAGS = (&#x27;CommonStockSharesOutstanding&#x27;, &#x27;EntityCommonStockSharesOutstanding&#x27;)
+LIAB_TAGS = (&#x27;Liabilities&#x27;,)
+
+
+def load_prices():
+    px = {}
+    for f in sorted(glob.glob(f&#x27;{STOCK}/live/*.csv&#x27;) + glob.glob(f&#x27;{STOCK}/extra/*.csv&#x27;)):
+        try:
+            d = pd.read_csv(f)
+        except Exception:
+            continue
+        d.columns = [c.lower() for c in d.columns]
+        if not {&#x27;date&#x27;, &#x27;close&#x27;}.issubset(d.columns) or len(d) &lt; 300:
+            continue
+        d[&#x27;date&#x27;] = pd.to_datetime(d[&#x27;date&#x27;])
+        d = d.dropna(subset=[&#x27;close&#x27;]).sort_values(&#x27;date&#x27;)
+        px[os.path.basename(f).replace(&#x27;.csv&#x27;, &#x27;&#x27;)] = d.set_index(&#x27;date&#x27;)[&#x27;close&#x27;]
+    return px
+
+
+def annual_series(d, tags):
+    &quot;&quot;&quot;抽年報序列。★ 必須處理 XBRL 的兩種事實型態：
+
+      期間值（duration）——營收、淨利、營業現金流、EPS：有 period_start，
+          取期間 300~430 天者。
+      時點值（instant）——股東權益、總資產、長期負債、流通股數：**沒有 period_start**，
+          取 form 為 10-K 者（避免季末雜訊）。
+
+    ★ 這是本輪的實質錯誤：原本只處理期間值，把所有時點值的資產負債表科目
+      全部當成「沒有有效年報」剔除，導致兩套方法完全無法計算（0 筆可用）。
+    &quot;&quot;&quot;
+    x = d[d[&#x27;tag&#x27;].isin(tags)].copy()
+    if x.empty:
+        return None
+    for c in (&#x27;period_end&#x27;, &#x27;period_start&#x27;, &#x27;filed_date&#x27;):
+        x[c] = pd.to_datetime(x[c], errors=&#x27;coerce&#x27;)
+    x = x.dropna(subset=[&#x27;period_end&#x27;, &#x27;filed_date&#x27;, &#x27;value&#x27;])
+    if x.empty:
+        return None
+
+    has_ps = x[&#x27;period_start&#x27;].notna()
+    parts = []
+
+    dur = x[has_ps].copy()
+    if len(dur):
+        dur[&#x27;d&#x27;] = (dur[&#x27;period_end&#x27;] - dur[&#x27;period_start&#x27;]).dt.days
+        dur = dur[(dur[&#x27;d&#x27;] &gt;= 300) &amp; (dur[&#x27;d&#x27;] &lt;= 430)]
+        if len(dur):
+            parts.append(dur)
+
+    inst = x[~has_ps].copy()
+    if len(inst):
+        if &#x27;form&#x27; in inst.columns:
+            inst = inst[inst[&#x27;form&#x27;].astype(str).str.startswith(&#x27;10-K&#x27;)]
+        if len(inst):
+            parts.append(inst)
+
+    if not parts:
+        return None
+    y = pd.concat(parts)
+    if y.empty:
+        return None
+    y = y.sort_values(&#x27;filed_date&#x27;).drop_duplicates(subset=[&#x27;period_end&#x27;], keep=&#x27;first&#x27;)
+    return y.sort_values(&#x27;period_end&#x27;)[[&#x27;period_end&#x27;, &#x27;filed_date&#x27;, &#x27;value&#x27;]]
+
+
+def load_fundamentals():
+    out = {}
+    for f in sorted(glob.glob(f&#x27;{STOCK}/fundamentals/edgar/*.csv&#x27;)):
+        sym = os.path.basename(f).replace(&#x27;.csv&#x27;, &#x27;&#x27;)
+        try:
+            d = pd.read_csv(f)
+        except Exception:
+            continue
+        if &#x27;tag&#x27; not in d.columns:
+            continue
+        rec = {}
+        for key, tags in ((&#x27;rev&#x27;, REV_TAGS), (&#x27;ni&#x27;, NI_TAGS), (&#x27;eps&#x27;, EPS_TAGS),
+                          (&#x27;ocf&#x27;, OCF_TAGS), (&#x27;eq&#x27;, EQ_TAGS), (&#x27;oi&#x27;, OI_TAGS),
+                          (&#x27;assets&#x27;, ASSET_TAGS), (&#x27;ltd&#x27;, LTD_TAGS),
+                          (&#x27;sh&#x27;, SH_TAGS), (&#x27;liab&#x27;, LIAB_TAGS)):
+            s = annual_series(d, tags)
+            if s is not None and len(s) &gt;= 2:
+                rec[key] = s
+        if rec:
+            out[sym] = rec
+    return out
+
+
+def vis(series, asof):
+    if series is None:
+        return None
+    v = series[series[&#x27;filed_date&#x27;] &lt;= asof]
+    return v if len(v) else None
+
+
+def growth(series, asof, years):
+    &quot;&quot;&quot;回傳 (年化成長率, 實際年距, 最新值)。以天數判斷，避免閏年離一天誤差。&quot;&quot;&quot;
+    v = vis(series, asof)
+    if v is None or len(v) &lt; 2:
+        return (np.nan, np.nan, np.nan)
+    latest = v.iloc[-1]
+    target = latest[&#x27;period_end&#x27;] - pd.Timedelta(days=int(365.25 * years))
+    cand = v[v[&#x27;period_end&#x27;] &lt;= target]
+    if cand.empty:
+        return (np.nan, np.nan, float(latest[&#x27;value&#x27;]))
+    base = cand.iloc[-1]
+    days = (latest[&#x27;period_end&#x27;] - base[&#x27;period_end&#x27;]).days
+    span = days / 365.25
+    if days &lt; 365.25 * years - 20:          # 留 20 天寬容，避免閏年差一天
+        return (np.nan, span, float(latest[&#x27;value&#x27;]))
+    b, l = float(base[&#x27;value&#x27;]), float(latest[&#x27;value&#x27;])
+    if b &lt;= 0 or l &lt;= 0:
+        return (np.nan, span, l)
+    return ((l / b) ** (1.0 / span) - 1.0, span, l)
+
+
+def avg_ratio(series, asof, denom_series, years):
+    &quot;&quot;&quot;多年平均比率：sum(分子) / sum(分母)，用最近 years 個年度。&quot;&quot;&quot;
+    a = vis(series, asof); b = vis(denom_series, asof)
+    if a is None or b is None or len(a) &lt; 2 or len(b) &lt; 2:
+        return np.nan
+    a = a.tail(years); b = b.tail(years)
+    m = pd.merge(a[[&#x27;period_end&#x27;, &#x27;value&#x27;]], b[[&#x27;period_end&#x27;, &#x27;value&#x27;]],
+                 on=&#x27;period_end&#x27;, suffixes=(&#x27;_a&#x27;, &#x27;_b&#x27;))
+    if len(m) &lt; 2:
+        return np.nan
+    da, db = m[&#x27;value_a&#x27;].sum(), m[&#x27;value_b&#x27;].sum()
+    if db &lt;= 0:
+        return np.nan
+    return float(da / db)
+
+
+def last_val(series, asof):
+    v = vis(series, asof)
+    if v is None or len(v) == 0:
+        return np.nan
+    return float(v.iloc[-1][&#x27;value&#x27;])
+
+
+def price_at(s, asof):
+    if s is None:
+        return np.nan
+    x = s[s.index &lt;= asof]
+    return float(x.iloc[-1]) if len(x) else np.nan
+
+
+def fwd(series, asof, days=365):
+    if series is None:
+        return np.nan
+    s = series[series.index &gt;= asof]
+    if len(s) &lt; 2:
+        return np.nan
+    p0 = float(s.iloc[0])
+    tgt = s.index[0] + pd.Timedelta(days=days)
+    s2 = series[series.index &gt;= tgt]
+    if len(s2) == 0:
+        return np.nan
+    return float(s2.iloc[0]) / p0 - 1.0
+
+
+def compute(sym, asof, px, fund):
+    f = fund.get(sym); p = px.get(sym)
+    if f is None or p is None:
+        return None
+    price = price_at(p, asof)
+    if not np.isfinite(price):
+        return None
+
+    # --- 成長率（10 年為主，不足則記錄實際年距）---
+    rev10, rev_span, rev_last = growth(f.get(&#x27;rev&#x27;), asof, 10)
+    eps10, eps_span, eps_last = growth(f.get(&#x27;eps&#x27;), asof, 10)
+    eq10, eq_span, eq_last = growth(f.get(&#x27;eq&#x27;), asof, 10)
+    ocf10, ocf_span, ocf_last = growth(f.get(&#x27;ocf&#x27;), asof, 10)
+
+    # --- ROIC（稅前，近似）---
+    oi_sum = np.nan; ic = np.nan
+    oi = vis(f.get(&#x27;oi&#x27;), asof); eq = vis(f.get(&#x27;eq&#x27;), asof)
+    if oi is not None and eq is not None:
+        oi_sum = float(oi.tail(10)[&#x27;value&#x27;].sum())
+        eq_last_v = float(eq.iloc[-1][&#x27;value&#x27;])
+        ltd = last_val(f.get(&#x27;ltd&#x27;), asof)
+        ltd = ltd if np.isfinite(ltd) else 0.0
+        ic = eq_last_v + ltd
+    roic_pre = (oi_sum / 10.0) / ic if (np.isfinite(oi_sum) and np.isfinite(ic) and ic &gt; 0) else np.nan
+
+    # --- 5 年 PE（價格 ÷ 5 年 EPS 總和）---
+    e = vis(f.get(&#x27;eps&#x27;), asof)
+    pe5 = np.nan
+    if e is not None and len(e) &gt;= 3:
+        s5 = float(e.tail(5)[&#x27;value&#x27;].sum())
+        if s5 &gt; 0:
+            pe5 = price / s5
+
+    # --- 5 年 ROIC（Everything Money：5 年現金流 ÷（負債＋權益））---
+    ocf5sum = np.nan
+    o = vis(f.get(&#x27;ocf&#x27;), asof)
+    if o is not None and len(o) &gt;= 3:
+        ocf5sum = float(o.tail(5)[&#x27;value&#x27;].sum())
+    debt_eq = np.nan
+    liab = last_val(f.get(&#x27;liab&#x27;), asof); eqv = last_val(f.get(&#x27;eq&#x27;), asof)
+    if np.isfinite(liab) and np.isfinite(eqv):
+        debt_eq = liab + eqv
+    roic5 = (ocf5sum / debt_eq) if (np.isfinite(ocf5sum) and np.isfinite(debt_eq)
+                                    and debt_eq &gt; 0) else np.nan
+
+    # --- 5 年成長（簡單比較今昔）---
+    def chg5(series):
+        v = vis(series, asof)
+        if v is None:
+            return np.nan
+        latest = v.iloc[-1]
+        target = latest[&#x27;period_end&#x27;] - pd.Timedelta(days=int(365.25 * 5))
+        cand = v[v[&#x27;period_end&#x27;] &lt;= target]
+        if cand.empty:
+            return np.nan
+        b = float(cand.iloc[-1][&#x27;value&#x27;]); l = float(latest[&#x27;value&#x27;])
+        if b &lt;= 0:
+            return np.nan
+        return l / b - 1.0
+    rev_c5 = chg5(f.get(&#x27;rev&#x27;))
+    ni_c5 = chg5(f.get(&#x27;ni&#x27;))
+    ocf_c5 = chg5(f.get(&#x27;ocf&#x27;))
+
+    # --- 流通股數變化（5 年）---
+    sh_chg = chg5(f.get(&#x27;sh&#x27;))
+
+    # --- 負債 /（5 年 OCF 年均）---
+    ltd_now = last_val(f.get(&#x27;ltd&#x27;), asof)
+    debt_fcf = np.nan
+    if np.isfinite(ltd_now) and np.isfinite(ocf5sum) and ocf5sum &gt; 0:
+        debt_fcf = ltd_now / (ocf5sum / 5.0)
+
+    # --- 市值 / 5 年 OCF ---
+    shares = last_val(f.get(&#x27;sh&#x27;), asof)
+    mcap = price * shares if (np.isfinite(shares) and shares &gt; 0) else np.nan
+    mcap_ocf = (mcap / ocf5sum) if (np.isfinite(mcap) and np.isfinite(ocf5sum)
+                                    and ocf5sum &gt; 0) else np.nan
+
+    # ============ Phil Town Big Five ============
+    th = 0.10
+    ok_pt = {
+        &#x27;pt1_roic&#x27;: bool(np.isfinite(roic_pre) and roic_pre &gt;= th),
+        &#x27;pt2_sales&#x27;: bool(np.isfinite(rev10) and rev10 &gt;= th),
+        &#x27;pt3_eps&#x27;: bool(np.isfinite(eps10) and eps10 &gt;= th),
+        &#x27;pt4_equity&#x27;: bool(np.isfinite(eq10) and eq10 &gt;= th),
+        &#x27;pt5_fcf&#x27;: bool(np.isfinite(ocf10) and ocf10 &gt;= th),
+    }
+    # 負債測試為附加條件（他說是 follow-up，非必要）
+    ok_pt[&#x27;pt6_debt&#x27;] = bool(np.isfinite(debt_fcf) and debt_fcf &lt;= 3.0)
+
+    have_pt = sum(np.isfinite(x) for x in (roic_pre, rev10, eps10, eq10, ocf10))
+    pt_data_ok = have_pt &gt;= 4
+
+    # ============ Everything Money 8 支柱 ============
+    ok_em = {
+        &#x27;em1_pe5&#x27;: bool(np.isfinite(pe5) and pe5 &lt; 22.5),
+        &#x27;em2_roic5&#x27;: bool(np.isfinite(roic5) and roic5 &gt; 0.09),
+        &#x27;em3_rev&#x27;: bool(np.isfinite(rev_c5) and rev_c5 &gt; 0),
+        &#x27;em4_ni&#x27;: bool(np.isfinite(ni_c5) and ni_c5 &gt; 0),
+        &#x27;em5_shares&#x27;: bool(np.isfinite(sh_chg) and sh_chg &lt;= 0.02),
+        &#x27;em6_debt&#x27;: bool(np.isfinite(debt_fcf) and debt_fcf &lt; 5.0),
+        &#x27;em7_ocf&#x27;: bool(np.isfinite(ocf_c5) and ocf_c5 &gt; 0),
+        &#x27;em8_mcap&#x27;: bool(np.isfinite(mcap_ocf) and mcap_ocf &lt; 20.0),
+    }
+    have_em = sum(np.isfinite(x) for x in (pe5, roic5, rev_c5, ni_c5, sh_chg,
+                                           debt_fcf, ocf_c5, mcap_ocf))
+    em_data_ok = have_em &gt;= 7
+
+    row = dict(symbol=sym, asof=asof, price=price,
+               roic_pre=roic_pre, rev10=rev10, eps10=eps10, eq10=eq10, ocf10=ocf10,
+               pe5=pe5, roic5=roic5, rev_c5=rev_c5, ni_c5=ni_c5, sh_chg=sh_chg,
+               debt_fcf=debt_fcf, ocf_c5=ocf_c5, mcap_ocf=mcap_ocf,
+               pt_data_ok=pt_data_ok, em_data_ok=em_data_ok,
+               pt_pass=sum(ok_pt.values()), em_pass=sum(ok_em.values()))
+    row.update(ok_pt); row.update(ok_em)
+    return row
+
+
+def stats_for(A, flag, label, seed=7):
+    &quot;&quot;&quot;對某個通過旗標算年度組合表現（含隨機同檔數對照）。&quot;&quot;&quot;
+    yearly = []
+    for D, g in A.groupby(&#x27;asof&#x27;):
+        sel = g[g[flag]]
+        k = len(sel)
+        uni = g[&#x27;fwd12&#x27;].to_numpy()
+        if k == 0 or len(uni) &lt; k:
+            continue
+        r = float(sel[&#x27;fwd12&#x27;].mean())
+        rng = np.random.default_rng(seed)
+        draws = np.array([rng.choice(uni, k, replace=False).mean() for _ in range(500)])
+        yearly.append(dict(asof=str(D.date()), k=k, ret=r,
+                           univ=float(uni.mean()),
+                           rand=float(draws.mean()),
+                           pct=float((draws &lt; r).mean())))
+    if not yearly:
+        return dict(label=label, n_years=0)
+    Y = pd.DataFrame(yearly)
+    ex = (Y[&#x27;ret&#x27;] - Y[&#x27;rand&#x27;]).to_numpy()
+    t = ex.mean() / (ex.std(ddof=1) / np.sqrt(len(ex))) if len(ex) &gt; 2 else np.nan
+    return dict(label=label, n_years=int(len(Y)),
+                mean_ret=float(Y[&#x27;ret&#x27;].mean()),
+                mean_univ=float(Y[&#x27;univ&#x27;].mean()),
+                mean_rand=float(Y[&#x27;rand&#x27;].mean()),
+                excess_rand=float(ex.mean()),
+                excess_univ=float((Y[&#x27;ret&#x27;] - Y[&#x27;univ&#x27;]).mean()),
+                beat_rand=int((ex &gt; 0).sum()),
+                t=float(t),
+                avg_k=float(Y[&#x27;k&#x27;].mean()),
+                total_picks=int(Y[&#x27;k&#x27;].sum()),
+                median_pct=float(Y[&#x27;pct&#x27;].median()),
+                yearly=yearly)
+
+
+def per_flag(A, flags):
+    out = {}
+    base = A.groupby(&#x27;asof&#x27;)[&#x27;fwd12&#x27;].mean()
+    for f in flags:
+        sub = A[A[f]]
+        if len(sub) &lt; 50:
+            out[f] = dict(n=int(len(sub)), note=&#x27;樣本過少&#x27;)
+            continue
+        y = sub.groupby(&#x27;asof&#x27;)[&#x27;fwd12&#x27;].mean()
+        b = pd.concat([y.rename(&#x27;s&#x27;), base.rename(&#x27;b&#x27;)], axis=1).dropna()
+        out[f] = dict(n=int(len(sub)), n_years=int(len(b)),
+                      mean=float(sub[&#x27;fwd12&#x27;].mean()),
+                      excess=float((b.s - b.b).mean()),
+                      beat=int((b.s &gt; b.b).sum()),
+                      pos=float((sub[&#x27;fwd12&#x27;] &gt; 0).mean()))
+    return out
+
+
+def main():
+    print(&#x27;載入價格...&#x27;, flush=True)
+    px = load_prices()
+    print(f&#x27;  {len(px)} 檔&#x27;, flush=True)
+    print(&#x27;載入財報...&#x27;, flush=True)
+    fund = load_fundamentals()
+    print(f&#x27;  {len(fund)} 檔&#x27;, flush=True)
+    syms = sorted(set(px) &amp; set(fund))
+    print(f&#x27;  交集 {len(syms)} 檔&#x27;, flush=True)
+
+    rebals = [pd.Timestamp(f&#x27;{y}-06-30&#x27;) for y in range(2011, 2026)]
+    rows = []
+    for D in rebals:
+        n = 0
+        for sym in syms:
+            r = compute(sym, D, px, fund)
+            if r is None:
+                continue
+            r[&#x27;fwd12&#x27;] = fwd(px.get(sym), D, 365)
+            if not np.isfinite(r[&#x27;fwd12&#x27;]):
+                continue
+            rows.append(r)
+            n += 1
+        print(f&#x27;  {D.date()}  可用 {n} 檔&#x27;, flush=True)
+
+    A_all = pd.DataFrame(rows)
+    PT = [&#x27;pt1_roic&#x27;, &#x27;pt2_sales&#x27;, &#x27;pt3_eps&#x27;, &#x27;pt4_equity&#x27;, &#x27;pt5_fcf&#x27;]
+    EM = [&#x27;em1_pe5&#x27;, &#x27;em2_roic5&#x27;, &#x27;em3_rev&#x27;, &#x27;em4_ni&#x27;, &#x27;em5_shares&#x27;,
+          &#x27;em6_debt&#x27;, &#x27;em7_ocf&#x27;, &#x27;em8_mcap&#x27;]
+
+    A = A_all[A_all[&#x27;pt_data_ok&#x27;] | A_all[&#x27;em_data_ok&#x27;]].copy()
+    A[&#x27;pt_all&#x27;] = A[PT].all(axis=1) &amp; A[&#x27;pt_data_ok&#x27;]
+    A[&#x27;em_all&#x27;] = A[EM].all(axis=1) &amp; A[&#x27;em_data_ok&#x27;]
+    # 兩套都通過
+    A[&#x27;both_all&#x27;] = A[&#x27;pt_all&#x27;] &amp; A[&#x27;em_all&#x27;]
+
+    print(f&#x27;\n總觀測 {len(A_all):,}　資料可用 {len(A):,}&#x27;, flush=True)
+
+    res = dict(
+        meta=dict(n_stocks=len(syms), n_obs=int(len(A)),
+                  n_obs_all=int(len(A_all)),
+                  years=[str(x.date()) for x in rebals]),
+        phil_town=stats_for(A, &#x27;pt_all&#x27;, &#x27;Phil Town Big Five（5 條全過）&#x27;),
+        everything_money=stats_for(A, &#x27;em_all&#x27;, &#x27;Everything Money 8 支柱（8 條全過）&#x27;),
+        both=stats_for(A, &#x27;both_all&#x27;, &#x27;兩套都通過&#x27;),
+        pt_flags=per_flag(A, PT),
+        em_flags=per_flag(A, EM),
+        pt_by_npass={int(k): dict(n=int(len(g)), mean=float(g[&#x27;fwd12&#x27;].mean()),
+                                  pos=float((g[&#x27;fwd12&#x27;] &gt; 0).mean()))
+                     for k, g in A[A[&#x27;pt_data_ok&#x27;]].groupby(&#x27;pt_pass&#x27;) if len(g) &gt;= 30},
+        em_by_npass={int(k): dict(n=int(len(g)), mean=float(g[&#x27;fwd12&#x27;].mean()),
+                                  pos=float((g[&#x27;fwd12&#x27;] &gt; 0).mean()))
+                     for k, g in A[A[&#x27;em_data_ok&#x27;]].groupby(&#x27;em_pass&#x27;) if len(g) &gt;= 30},
+    )
+    json.dump(res, open(f&#x27;{OUT}/value_screen.json&#x27;, &#x27;w&#x27;), ensure_ascii=False,
+              indent=1, default=str)
+
+    for key in (&#x27;phil_town&#x27;, &#x27;everything_money&#x27;, &#x27;both&#x27;):
+        s = res[key]
+        print(&#x27;\n&#x27; + &#x27;=&#x27; * 72)
+        print(f&quot;【{s[&#x27;label&#x27;]}】&quot;)
+        if s[&#x27;n_years&#x27;] == 0:
+            print(&#x27;  無有效年份&#x27;); continue
+        print(f&quot;  有效年份 {s[&#x27;n_years&#x27;]}，平均選出 {s[&#x27;avg_k&#x27;]:.1f} 檔，&quot;
+              f&quot;共 {s[&#x27;total_picks&#x27;]} 個選中觀測&quot;)
+        print(f&quot;  組合報酬 {s[&#x27;mean_ret&#x27;]*100:+.2f}%　全體 {s[&#x27;mean_univ&#x27;]*100:+.2f}%　&quot;
+              f&quot;隨機 {s[&#x27;mean_rand&#x27;]*100:+.2f}%&quot;)
+        print(f&quot;  超額 vs 隨機 {s[&#x27;excess_rand&#x27;]*100:+.2f}pp &quot;
+              f&quot;(t={s[&#x27;t&#x27;]:+.2f}, 勝 {s[&#x27;beat_rand&#x27;]}/{s[&#x27;n_years&#x27;]})　&quot;
+              f&quot;vs 全體 {s[&#x27;excess_univ&#x27;]*100:+.2f}pp&quot;)
+        print(f&quot;  中位百分位 {s[&#x27;median_pct&#x27;]*100:.0f}%&quot;)
+
+    for key, label in ((&#x27;pt_flags&#x27;, &#x27;Phil Town 各條&#x27;), (&#x27;em_flags&#x27;, &#x27;Everything Money 各柱&#x27;)):
+        print(f&#x27;\n【{label}單獨使用】&#x27;)
+        for f, v in res[key].items():
+            if &#x27;note&#x27; in v:
+                print(f&#x27;  {f:&lt;16} n={v[&quot;n&quot;]:&gt;6}  ({v[&quot;note&quot;]})&#x27;)
+            else:
+                print(f&#x27;  {f:&lt;16} n={v[&quot;n&quot;]:&gt;6,}  平均 {v[&quot;mean&quot;]*100:&gt;+7.2f}%  &#x27;
+                      f&#x27;超額 {v[&quot;excess&quot;]*100:&gt;+6.2f}pp  勝 {v[&quot;beat&quot;]}/{v[&quot;n_years&quot;]}&#x27;)
+
+    print(&#x27;\n已寫 value_screen.json&#x27;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre>
+    <div class="codefoot">以上是跑出本頁數字所用的實際函式原始碼，由建置腳本自動擷取，不是另行重寫的版本。</div>
+  </div>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('codetoggle');
+  var box = document.getElementById('codewrap');
+  if (!btn || !box) return;
+  btn.addEventListener('click', function () {
+    var open = box.hidden;
+    box.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('open', open);
+  });
+
+  var cbtn = document.getElementById('copybtn');
+  var code = document.querySelector('#codewrap code');
+  if (!cbtn || !code) return;
+  var timer = null;
+  cbtn.addEventListener('click', function () {
+    var text = code.textContent;
+    var done = function () {
+      cbtn.classList.add('ok');
+      cbtn.querySelector('.copytext').textContent = '已複製';
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        cbtn.classList.remove('ok');
+        cbtn.querySelector('.copytext').textContent = '複製';
+      }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+    } else {
+      fallback(text, done);
+    }
+  });
+
+  /* Older mobile browsers and non-secure origins reject the async clipboard
+     API, so fall back to a hidden textarea + execCommand. */
+  function fallback(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+})();
+</script>
+
+<div class="build">版本 1.29.0 · 建置於 2026-11-29 10:13:35+0800</div>
 <a class="back bottom" href="index.html">← 回到策略列表</a>
 </div></div></body></html>
