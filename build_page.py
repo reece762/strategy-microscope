@@ -23,15 +23,14 @@ BG = '#0d1117'
 # Bump VERSION on every change to copy, data or layout. Each build writes
 # build_meta.json plus a numbered snapshot in versions/, so any earlier build
 # can be restored by copying versions/v<N>/ back over the served files.
-VERSION = '1.28.0'
-VERSION_NOTES = ('**新增一張卡：Law Wai-Sum 的 VCP（港股機械化回測，B）。**\n'
-                 '資料：Futu OpenD 港股前復權日線，2016-01–2026-11；112 檔港股大型股；143 筆交易；\n'
-                 '成本 0.2%／邊。結果：每筆 +0.37R、勝率 40.6%、獲利因子 1.62；\n'
-                 '1% 風險、最多 5 檔的組合 11 年 +57%（年化 4.2%、最大回撤 −14.8%），\n'
-                 '同期恒指 +6.4%（年化 0.6%、最大回撤 −55.7%）；11 年 7 年為正。\n'
-                 '穩健性：2R +0.21R、5R +0.48R、成本 0.3% +0.35R、嚴格/寬鬆參數 +0.35R；\n'
-                 '改用 20 日均線移動停利只剩 +0.03R。\n'
-                 '限制：股票池為 2026 年指數成分股（存活者偏差）、只有大型股、無財報/催化劑。')
+VERSION = '1.29.0'
+VERSION_NOTES = ('**新增一張卡：同一套 VCP 的美股版（C）；並補回「顯示代碼」。**\n'
+                 '美股版：145 檔標普 500 成長類股、2016–2026、266 筆；每筆 +0.31R、勝率 38.7%、\n'
+                 'PF 1.49；1% 風險／5 檔組合 11 年 +238%（年化 11.8%、最大回撤 −49.8%），\n'
+                 '同期 QQQ +546%（年化 18.7%、最大回撤 −35.1%）——訊號更多，但仍輸給 QQQ。\n'
+                 '顯示代碼：orb-opening-range、hkvcp-law、usvcp-law 已登記到 code_snippets.py；\n'
+                 'rta 兩張可用 evidence 指向的實際腳本；CARD_STANDARD.md 已把「顯示代碼」列為必要項。\n'
+                 '限制：美股股票池為 2026 年名單（存活者偏差）、只有大型成長股、無財報/催化劑。')
 VERSION_PREV = ('v1.24.0 新增英文頻道兩張卡（10 條選股篩選器）；'
                 '並修掉「資料不足被算成通過 0 條」與「閏年 span 差一天」兩個實質錯誤。')
 BUILD_AT = os.environ.get('XBX_BUILD_AT') or time.strftime('%Y-%m-%d %H:%M:%S%z')
@@ -339,6 +338,11 @@ def main():
         if os.path.exists(os.path.join(OUT, name + '.png')):
             imgs[name] = png_uri(name + '.png')
 
+    # 同一套 VCP 的美股版
+    for name in ['usvcp_equity', 'usvcp_yearly', 'usvcp_dist']:
+        if os.path.exists(os.path.join(OUT, name + '.png')):
+            imgs[name] = png_uri(name + '.png')
+
     # --- comparison charts: one strategy + the same three benchmarks ---
     # spec comes from prep_series.py, already aligned and rebased to 1.0
     series = json.load(open(os.path.join(OUT, 'series.json')))
@@ -347,7 +351,8 @@ def main():
     # 追加：先前沒有進 series.json、但確實做過機械策略回測的卡片。
     # tier1_curves.py 用與 tier1.py 完全相同的規則重算，並斷言年化與 tier1.json 一致。
     for fname in ('tier1_curves.json', 'new4_curves.json', 'tier2_curves.json',
-                  'alpha_curves.json', 'rta_curves.json', 'hkvcp_curves.json'):
+                  'alpha_curves.json', 'rta_curves.json', 'hkvcp_curves.json',
+                  'usvcp_curves.json'):
         p = os.path.join(OUT, fname)
         if os.path.exists(p):
             extra_cards = json.load(open(p))
@@ -740,6 +745,13 @@ def build_cards(res, em, yr, CARDS_SERIES):
     except Exception as e:
         print(f'hkvcp_cards 載入失敗：{type(e).__name__}: {e}')
 
+    # 同一套 VCP 的美股版：145 檔成長股、266 筆（一張卡）
+    try:
+        import usvcp_cards
+        _new = usvcp_cards.build() + _new
+    except Exception as e:
+        print(f'usvcp_cards 載入失敗：{type(e).__name__}: {e}')
+
     # 13F 機構持倉：51 季、9 種門檻、樣本內外切分（一張卡）
     try:
         import inst_cards
@@ -748,6 +760,13 @@ def build_cards(res, em, yr, CARDS_SERIES):
         print(f'inst_cards 載入失敗：{type(e).__name__}: {e}')
 
     cards = _new + cards
+
+    _missing_code = [c['id'] for c in _new
+                     if c.get('kind') == 'backtest' and code_snippet(c) is None]
+    if _missing_code:
+        print('⚠️ 缺少顯示代碼（%d 張）：%s%s' % (
+            len(_missing_code), ', '.join(_missing_code[:10]),
+            ' …' if len(_missing_code) > 10 else ''))
 
     # ---- 排序：兩層，順序不可對調 ----
     # 第一層（最高優先）：可回測的一律排在無法回測的前面。
@@ -817,7 +836,7 @@ def detail_page(c, col, letter, mets, card, paras, imgs):
             '<span class="vcode">' + vid + '</span> ↗</a>')
     vlink = ''.join(parts)
 
-    got = code_snippet(c['id'])
+    got = code_snippet(c)
     if got:
         ctitle, csrc = got
         code_html = (CODE_BLOCK

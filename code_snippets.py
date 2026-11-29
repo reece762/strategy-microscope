@@ -9,10 +9,14 @@ look-ahead convention, because a bare function body invites the reader to assume
 defaults that were overridden at the call site.
 """
 import inspect
+import os
+import re
 
 import extra
 import run
 import btc
+import hkvcp_test
+import orb_test
 
 # card id -> (module, function name, note)
 MAP = {
@@ -23,6 +27,9 @@ MAP = {
     'btc-skip':   (btc, 'skip_day', '跳過週四，其餘每天持有。加密成本每趟 5 bp。'),
     'btc-regime': (btc, 'regime', '均線×星期，日曆為 7 天（含週末），加密成本每趟 5 bp。'),
     'calendar':   (extra, 'avoid_windows', '每年 12/10 起連續 5 個交易日平倉，其餘時間持有。'),
+    'orb-opening-range': (orb_test, 'backtest', '美股 1 分鐘開盤區間突破：區間＝前 15 分鐘，收盤突破後下一根進場；停損／目標以 R 計算，成本 1 bp／邊。'),
+    'hkvcp-law':  (hkvcp_test, 'find_vcp', '港股 VCP：趨勢、2–4 次收窄回調、量縮、突破 pivot；進場用突破日下一根開盤，停損放最後回調低點，目標 3R。'),
+    'usvcp-law':  (hkvcp_test, 'find_vcp', '美股版用同一個 VCP 偵測器；資料為 145 檔美股成長股，成本 0.05%／邊。'),
 }
 
 PRELUDE = '''# 執行環境：Python 3 + pandas / numpy
@@ -32,15 +39,48 @@ PRELUDE = '''# 執行環境：Python 3 + pandas / numpy
 '''
 
 
-def snippet(card_id):
-    """Return (title, code) for a card, or None when the strategy has no code."""
-    item = MAP.get(card_id)
-    if not item:
-        return None
-    mod, fn, note = item
-    src = inspect.getsource(getattr(mod, fn))
-    title = f'{mod.__name__}.py · {fn}()\n{note}'
-    return title, PRELUDE + '\n' + src.rstrip() + '\n'
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _script_from_evidence(card):
+    """Fallback: use the actual .py file named in the card's evidence string.
+
+    Some older cards predate the function-level registry. Their evidence
+    already names the script that produced the numbers (e.g. "程式見 rta.py");
+    showing that full file is honest and keeps the panel from being empty.
+    """
+    ev = (card or {}).get('evidence') or ''
+    for m in re.finditer(r'([A-Za-z0-9_./-]+\.py)', ev):
+        rel = m.group(1).lstrip('./')
+        for base in (HERE, os.path.join(HERE, 'laolu'), os.path.join(HERE, 'code')):
+            p = os.path.join(base, rel)
+            if os.path.exists(p):
+                src = open(p, encoding='utf-8', errors='replace').read()
+                cut = len(src) > 30000
+                if cut:
+                    src = src[:30000] + '\n\n# … 檔案過長，以下省略；完整內容見 ' + rel
+                title = f'{rel} · 完整腳本（由 evidence 指定）'
+                return title, PRELUDE + '\n' + src.rstrip() + '\n'
+    return None
+
+
+def snippet(card):
+    """Return (title, code) for a card, or None when the strategy has no code.
+
+    `card` may be a card dict (preferred, enables the evidence fallback) or a
+    bare id string (backward compatible).
+    """
+    if isinstance(card, dict):
+        cid = card.get('id')
+    else:
+        cid, card = card, None
+    item = MAP.get(cid)
+    if item:
+        mod, fn, note = item
+        src = inspect.getsource(getattr(mod, fn))
+        title = f'{mod.__name__}.py · {fn}()\n{note}'
+        return title, PRELUDE + '\n' + src.rstrip() + '\n'
+    return _script_from_evidence(card)
 
 
 if __name__ == '__main__':

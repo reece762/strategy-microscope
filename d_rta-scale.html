@@ -144,6 +144,424 @@ background:#0d1219;line-height:1.7}
 <div class="verdict"><b>判定</b>：部分成立。院長對「主要趨勢一年多」與「波動 0.5%」的糾正被資料證實（中位 48–90 天、ATR 中位 4.3%）；但他說「弱勢回撤常只到 0.236」不成立（僅 4.8%）。MA120 相對 MA60 的優勢在減少假訊號與回撤，不在報酬（MA60 年化反而高 3.9pp）。</div>
 <div class="evid">依據：逐字稿：NModHNcmOFc。趨勢長度問答在 2:05 前後；「一秒（一季）一個趨勢」在 2:02 前後；回撤與波動的批改在 41:00–43:40。回測：BTCUSDT 日線 3,332 天。轉折點門檻 20/25/30/40%，回撤另要求推進段≥20% 且不跌破起點。程式見 rta.py。</div>
 
-<div class="build">版本 1.28.0 · 建置於 2026-11-29 09:55:56+0800</div>
+<div class="codecard">
+  <button class="codetoggle" id="codetoggle" aria-expanded="false" aria-controls="codewrap">
+    <span class="caret">▾</span> 顯示代碼
+  </button>
+  <div class="codewrap" id="codewrap" hidden>
+    <div class="codeinfo">
+      <span class="codeinfo-txt">rta.py · 完整腳本（由 evidence 指定）</span>
+      <button class="copybtn" id="copybtn" type="button" title="複製代碼" aria-label="複製代碼">
+        <svg class="ico-copy" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M4 1.5A1.5 1.5 0 0 1 5.5 0h5A1.5 1.5 0 0 1 12 1.5v1h.5A1.5 1.5 0 0 1 14 4v10.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 14.5V4a1.5 1.5 0 0 1 1.5-1.5H4v-1Zm1.5.5v1h5v-1h-5ZM3.5 4a.5.5 0 0 0-.5.5v10a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V4.5a.5.5 0 0 0-.5-.5h-9Z"/>
+        </svg>
+        <svg class="ico-ok" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-6.5 6.5a.75.75 0 0 1-1.06 0l-3-3a.75.75 0 1 1 1.06-1.06l2.47 2.47 5.97-5.97a.75.75 0 0 1 1.06 0Z"/>
+        </svg>
+        <span class="copytext">複製</span>
+      </button>
+    </div>
+    <pre><code># 執行環境：Python 3 + pandas / numpy
+# 資料：日線收盤價，欄位 close
+# 重點：第 i 根的持倉只用第 i-1 根收盤前的資訊決定，無前視（no look-ahead）
+# 成本：美股每趟 1 bp（萬分之一），加密每趟 5 bp
+
+#!/usr/bin/env python3
+&quot;&quot;&quot;RTA《交易之路》第二期的說法，用 BTC 日線實際回測。
+
+來源：2026-10-25 取得的完整逐字稿（2 小時 26 分）。這一期是三組學生報告、
+院長逐頁挑錯，其中有幾個主張可以檢驗，這裡逐條跑。
+
+要檢驗的五件事：
+  1. 主要趨勢確認：MA120 用「拐頭」還是「破線」？學生聲稱四年約 8 倍。
+  2. MA60 能不能當主要趨勢分界線？（院長說不行，要用 MA120）
+  3. 次要運動的回撤真的是前波段的 1/3~2/3 嗎？（院長說常只到 0.236）
+  4. 短暫趨勢的波動是 0.5% 還是 5%？
+  5. 主要趨勢持續多久？（一年多，還是一個季度？）
+
+紀律（沿用本專案既有做法）：
+  - 信號只用當日收盤，部位次日生效（無前視偏差）
+  - 扣交易成本：加密貨幣每趟 5 bp
+  - 帳面績效之外，另做「剔除最極端 5% 日」檢驗
+    → 被剔除的日子以 0 報酬計，時間軸保留；不是把日子刪掉重算，
+      否則等於宣稱那些天不存在，會嚴重高估年化。
+&quot;&quot;&quot;
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from btc import load_btc, perf  # noqa: E402
+
+OUT = os.path.join(HERE, &#x27;out&#x27;)
+COST_BP = 5.0
+
+
+# ---------------------------------------------------------------- 均線訊號
+def ma_signals(d, n):
+    &quot;&quot;&quot;回傳 ma, above(收盤在線上), up(拐頭向上), dn(拐頭向下)。全部用收盤價。&quot;&quot;&quot;
+    ma = d[&#x27;close&#x27;].rolling(n, min_periods=n).mean()
+    above = d[&#x27;close&#x27;] &gt; ma
+    up = (ma &gt; ma.shift(1)) &amp; (ma.shift(1) &lt;= ma.shift(2))
+    dn = (ma &lt; ma.shift(1)) &amp; (ma.shift(1) &gt;= ma.shift(2))
+    return ma, above, up, dn
+
+
+def run_position(close, pos, cost_bp=COST_BP):
+    &quot;&quot;&quot;pos[t] 是 t 日收盤決定的目標部位，t+1 日才持有。&quot;&quot;&quot;
+    pos = pos.shift(1).fillna(0.0)
+    ret = close.pct_change().fillna(0.0)
+    turn = pos.diff().abs().fillna(pos.abs())
+    pnl = pos * ret - turn * cost_bp / 10000.0
+    eq = (1 + pnl).cumprod()
+    return eq, pos, pnl
+
+
+def build_variants(d):
+    close = d[&#x27;close&#x27;]
+    ma, above, up, dn = ma_signals(d, 120)
+    out = {}
+
+    # V1 破線進出：線上做多、線下做空
+    pos1 = pd.Series(np.where(above, 1.0, -1.0), index=d.index)
+    pos1[ma.isna()] = 0.0
+    out[&#x27;破線進出&#x27;] = pos1
+
+    # V2 拐頭開始 / 破線結束
+    pos2 = pd.Series(0.0, index=d.index)
+    state = 0.0
+    for i in range(len(d)):
+        if pd.isna(ma.iloc[i]):
+            continue
+        if state == 0.0:
+            state = 1.0 if up.iloc[i] else (-1.0 if dn.iloc[i] else 0.0)
+        elif state &gt; 0 and close.iloc[i] &lt; ma.iloc[i]:
+            state = -1.0 if dn.iloc[i] else 0.0
+        elif state &lt; 0 and close.iloc[i] &gt; ma.iloc[i]:
+            state = 1.0 if up.iloc[i] else 0.0
+        pos2.iloc[i] = state
+    out[&#x27;拐頭開始破線結束&#x27;] = pos2
+
+    # V3 拐頭進出
+    pos3 = pd.Series(0.0, index=d.index)
+    state = 0.0
+    for i in range(len(d)):
+        if pd.isna(ma.iloc[i]):
+            continue
+        if up.iloc[i]:
+            state = 1.0
+        elif dn.iloc[i]:
+            state = -1.0
+        pos3.iloc[i] = state
+    out[&#x27;拐頭進出&#x27;] = pos3
+
+    out[&#x27;買進持有&#x27;] = pd.Series(1.0, index=d.index)
+    return out
+
+
+def honest_checks(pnl):
+    &quot;&quot;&quot;剔除最極端 5% 日後的年化。被剔除的日子以 0 報酬計，時間軸保留。&quot;&quot;&quot;
+    r = pnl.dropna()
+    if len(r) &lt; 100:
+        return {}
+    n_cut = max(1, int(len(r) * 0.05))
+    yrs = (r.index[-1] - r.index[0]).days / 365.25
+
+    def cagr(mask):
+        s = r.copy()
+        s[mask] = 0.0                      # 歸零，不是刪除
+        return float((1 + s).prod() ** (1 / yrs) - 1) if yrs &gt; 0 else 0.0
+
+    return {
+        &#x27;原始年化&#x27;: cagr(pd.Index([])),
+        &#x27;剔除最差5%日_年化&#x27;: cagr(r.nsmallest(n_cut).index),
+        &#x27;剔除最佳5%日_年化&#x27;: cagr(r.nlargest(n_cut).index),
+        &#x27;正報酬日佔比&#x27;: float((r &gt; 0).mean()),
+        &#x27;日報酬t值&#x27;: float(r.mean() / r.std() * np.sqrt(len(r))) if r.std() &gt; 0 else 0.0,
+    }
+
+
+# ---------------------------------------------------------------- 波段
+def zigzag(close, threshold):
+    &quot;&quot;&quot;回傳轉折點索引（高低交替）。threshold 是最小反轉幅度。&quot;&quot;&quot;
+    v = close.values
+    if len(v) &lt; 10:
+        return []
+    piv = [0]
+    direction = 1
+    last = v[0]
+    for i in range(1, len(v)):
+        if direction == 1:
+            if v[i] &gt; last:
+                last = v[i]
+                piv[-1] = i
+            elif v[i] &lt;= last * (1 - threshold):
+                piv.append(i)
+                direction = -1
+                last = v[i]
+        else:
+            if v[i] &lt; last:
+                last = v[i]
+                piv[-1] = i
+            elif v[i] &gt;= last * (1 + threshold):
+                piv.append(i)
+                direction = 1
+                last = v[i]
+    return piv
+
+
+def retracements(close, threshold):
+    &quot;&quot;&quot;三段一組：後一段回撤 / 前一段推進。
+
+    只保留「回撤小於推進 3 倍」的樣本；超過者代表那不是回撤而是新趨勢段。
+    &quot;&quot;&quot;
+    v = close.values
+    piv = zigzag(close, threshold)
+    out = []
+    for k in range(2, len(piv)):
+        a, b, c = piv[k - 2], piv[k - 1], piv[k]
+        impulse = abs(v[b] - v[a])
+        pull = abs(v[c] - v[b])
+        if impulse &gt; 0:
+            r = pull / impulse
+            if 0 &lt; r &lt; 3:
+                out.append(float(r))
+    return out
+
+
+def atr_pct(d, n=14):
+    h, l, c = d[&#x27;high&#x27;], d[&#x27;low&#x27;], d[&#x27;close&#x27;]
+    pc = c.shift(1)
+    tr = pd.concat([h - l, (h - pc).abs(), (l - pc).abs()], axis=1).max(axis=1)
+    return (tr.rolling(n).mean() / c).dropna()
+
+
+def regime_runs(close, n=120):
+    &quot;&quot;&quot;價格連續在 MA120 上方或下方的期間長度（天）。
+
+    這比「均線斜率」穩健：斜率每天都會變號，切出來的段長會碎成幾天，
+    那不是趨勢，是雜訊。價格與均線的相對位置才是可持倉的狀態。
+    &quot;&quot;&quot;
+    ma = close.rolling(n, min_periods=n).mean()
+    above = (close &gt; ma).dropna()
+    if len(above) == 0:
+        return []
+    runs = []
+    cur = 1
+    prev = above.iloc[0]
+    for x in above.iloc[1:]:
+        if x == prev:
+            cur += 1
+        else:
+            runs.append(cur)
+            prev = x
+            cur = 1
+    runs.append(cur)
+    return runs
+
+
+def main():
+    d = load_btc()
+    close = d[&#x27;close&#x27;]
+    print(f&#x27;資料：{d.index[0]:%Y-%m-%d} ~ {d.index[-1]:%Y-%m-%d}  {len(d)} 天&#x27;)
+    print(f&#x27;BTC 由 {close.iloc[0]:,.0f} 到 {close.iloc[-1]:,.0f}\n&#x27;)
+    res = {&#x27;期間&#x27;: f&#x27;{d.index[0]:%Y-%m-%d} ~ {d.index[-1]:%Y-%m-%d}&#x27;, &#x27;天數&#x27;: len(d)}
+
+    # ---------------- 測試一
+    variants = build_variants(d)
+    print(&#x27;=&#x27; * 80)
+    print(&#x27;測試一：MA120 主要趨勢確認方式&#x27;)
+    print(&#x27;=&#x27; * 80)
+    print(f&#x27;{&quot;方式&quot;:&lt;18}{&quot;年化&quot;:&gt;9}{&quot;最大回撤&quot;:&gt;11}{&quot;總倍數&quot;:&gt;9}{&quot;夏普&quot;:&gt;8}&#x27;)
+    res[&#x27;確認方式&#x27;] = {}
+    pnls = {}
+    for name, pos in variants.items():
+        eq, _, pnl = run_position(close, pos)
+        m = perf(eq)
+        pnls[name] = pnl
+        res[&#x27;確認方式&#x27;][name] = {**{k: float(v) for k, v in m.items()}}
+        print(f&#x27;{name:&lt;18}{m[&quot;cagr&quot;]*100:&gt;8.1f}%{m[&quot;mdd&quot;]*100:&gt;10.1f}%&#x27;
+              f&#x27;{m[&quot;multiple&quot;]:&gt;8.2f}{m[&quot;sharpe&quot;]:&gt;8.2f}&#x27;)
+
+    print(&#x27;\n--- 誠實檢查（被剔除的日子以 0 報酬計，時間軸保留）---&#x27;)
+    print(f&#x27;{&quot;方式&quot;:&lt;18}{&quot;原始&quot;:&gt;9}{&quot;剔最差5%&quot;:&gt;11}{&quot;剔最佳5%&quot;:&gt;11}{&quot;日t值&quot;:&gt;8}&#x27;)
+    for name in variants:
+        h = honest_checks(pnls[name])
+        if not h:
+            continue
+        res[&#x27;確認方式&#x27;][name].update({k: float(v) for k, v in h.items()})
+        print(f&#x27;{name:&lt;18}{h[&quot;原始年化&quot;]*100:&gt;8.1f}%{h[&quot;剔除最差5%日_年化&quot;]*100:&gt;10.1f}%&#x27;
+              f&#x27;{h[&quot;剔除最佳5%日_年化&quot;]*100:&gt;10.1f}%{h[&quot;日報酬t值&quot;]:&gt;8.2f}&#x27;)
+
+    # 學生聲稱的區間：2018-08-29 ~ 2022-08-19
+    seg = d.loc[&#x27;2018-08-29&#x27;:&#x27;2022-08-19&#x27;]
+    print(f&#x27;\n--- 學生聲稱的四年區間 {seg.index[0]:%Y-%m-%d} ~ {seg.index[-1]:%Y-%m-%d} ---&#x27;)
+    if len(seg) &gt; 200:
+        sc = seg[&#x27;close&#x27;]
+        for name, pos in variants.items():
+            eq, _, _ = run_position(sc, pos.loc[seg.index])
+            m = perf(eq)
+            print(f&#x27;  {name:&lt;18} 倍數 {m[&quot;multiple&quot;]:&gt;6.2f}  年化 {m[&quot;cagr&quot;]*100:&gt;6.1f}%&#x27;)
+        res[&#x27;學生四年區間&#x27;] = {name: float(perf(run_position(sc, pos.loc[seg.index])[0])[&#x27;multiple&#x27;])
+                          for name, pos in variants.items()}
+
+    # ---------------- 測試二
+    print(&#x27;\n&#x27; + &#x27;=&#x27; * 80)
+    print(&#x27;測試二：MA60 能不能當主要趨勢分界線&#x27;)
+    print(&#x27;=&#x27; * 80)
+    res[&#x27;MA比較&#x27;] = {}
+    for n in (60, 120):
+        ma, above, up, dn = ma_signals(d, n)
+        pos = pd.Series(np.where(above, 1.0, -1.0), index=d.index)
+        pos[ma.isna()] = 0.0
+        eq, _, _ = run_position(close, pos)
+        m = perf(eq)
+        flips = int((pos.diff().abs() &gt; 0).sum())
+        res[&#x27;MA比較&#x27;][f&#x27;MA{n}&#x27;] = {**{k: float(v) for k, v in m.items()}, &#x27;翻轉次數&#x27;: flips}
+        print(f&#x27;  MA{n:&lt;4} 年化 {m[&quot;cagr&quot;]*100:&gt;7.1f}%  回撤 {m[&quot;mdd&quot;]*100:&gt;7.1f}%  &#x27;
+              f&#x27;倍數 {m[&quot;multiple&quot;]:&gt;6.2f}  翻轉 {flips:&gt;4} 次&#x27;)
+
+    ma14 = close.rolling(14).mean()
+    ma28 = close.rolling(28).mean()
+    ma60 = close.rolling(60).mean()
+    ma120 = close.rolling(120).mean()
+    for yr in (&#x27;2022&#x27;, &#x27;2021&#x27;):
+        s = slice(f&#x27;{yr}-01-01&#x27;, f&#x27;{yr}-12-31&#x27;)
+        seg = d.loc[s]
+        if len(seg) &lt; 50:
+            continue
+        c = seg[&#x27;close&#x27;]
+        below60 = (c &lt; ma60.loc[seg.index]).sum()
+        below120 = (c &lt; ma120.loc[seg.index]).sum()
+        bear_arr = ((ma14 &lt; ma28) &amp; (ma28 &lt; ma120)).loc[seg.index]
+        print(f&#x27;  {yr}：收盤在 MA60 下方 {below60}/{len(seg)} 天、&#x27;
+              f&#x27;MA120 下方 {below120}/{len(seg)} 天、空頭排列 {int(bear_arr.sum())}/{len(seg)} 天&#x27;)
+
+    # ---------------- 測試三（含門檻敏感度）
+    print(&#x27;\n&#x27; + &#x27;=&#x27; * 80)
+    print(&#x27;測試三：次要運動的回撤幅度分布（院長說 1/3~2/3 太粗略）&#x27;)
+    print(&#x27;=&#x27; * 80)
+    res[&#x27;回撤&#x27;] = {}
+    print(f&#x27;{&quot;反轉門檻&quot;:&lt;10}{&quot;樣本&quot;:&gt;6}{&quot;中位數&quot;:&gt;9}{&quot;1/3~2/3&quot;:&gt;10}{&quot;&lt;=0.236&quot;:&gt;10}{&quot;&gt;2/3&quot;:&gt;8}&#x27;)
+    for th in (0.15, 0.20, 0.25, 0.30):
+        rr = retracements(close, th)
+        if not rr:
+            continue
+        s = pd.Series(rr)
+        mid = ((s &gt;= 1 / 3) &amp; (s &lt;= 2 / 3)).mean()
+        low = (s &lt;= 0.236).mean()
+        high = (s &gt; 2 / 3).mean()
+        res[&#x27;回撤&#x27;][f&#x27;{int(th*100)}%&#x27;] = {
+            &#x27;樣本&#x27;: int(len(s)), &#x27;中位數&#x27;: float(s.median()),
+            &#x27;介於三分之一到三分之二&#x27;: float(mid), &#x27;小於等於0.236&#x27;: float(low), &#x27;大於三分之二&#x27;: float(high),
+            &#x27;第25百分位&#x27;: float(s.quantile(0.25)), &#x27;第75百分位&#x27;: float(s.quantile(0.75)),
+        }
+        print(f&#x27;{int(th*100):&gt;3}%      {len(s):&gt;6}{s.median()*100:&gt;8.1f}%{mid*100:&gt;9.1f}%&#x27;
+              f&#x27;{low*100:&gt;9.1f}%{high*100:&gt;7.1f}%&#x27;)
+
+    # ---------------- 測試四
+    print(&#x27;\n&#x27; + &#x27;=&#x27; * 80)
+    print(&#x27;測試四：短暫趨勢的波動幅度（0.5% 還是 5%？）&#x27;)
+    print(&#x27;=&#x27; * 80)
+    av = atr_pct(d, 14)
+    print(f&#x27;  日線 ATR(14) 佔收盤價：中位數 {av.median()*100:.2f}%  平均 {av.mean()*100:.2f}%&#x27;)
+    for q in (0.25, 0.50, 0.75):
+        print(f&#x27;    第 {int(q*100):&gt;2} 百分位：{av.quantile(q)*100:&gt;5.2f}%&#x27;)
+    res[&#x27;短暫波動&#x27;] = {&#x27;ATR14中位數&#x27;: float(av.median()), &#x27;ATR14平均&#x27;: float(av.mean())}
+    for k in (3, 5, 10):
+        rng = (d[&#x27;high&#x27;].rolling(k).max() / d[&#x27;low&#x27;].rolling(k).min() - 1).dropna()
+        res[&#x27;短暫波動&#x27;][f&#x27;{k}日區間中位數&#x27;] = float(rng.median())
+        print(f&#x27;  {k:&gt;2} 日高低區間：中位數 {rng.median()*100:&gt;5.2f}%  &#x27;
+              f&#x27;第75百分位 {rng.quantile(0.75)*100:&gt;5.2f}%&#x27;)
+
+    # ---------------- 測試五
+    print(&#x27;\n&#x27; + &#x27;=&#x27; * 80)
+    print(&#x27;測試五：主要趨勢持續多久（一年多，還是一個季度？）&#x27;)
+    print(&#x27;=&#x27; * 80)
+    runs = regime_runs(close, 120)
+    if runs:
+        s = pd.Series(runs)
+        print(f&#x27;  以「價格在 MA120 同側」切段，共 {len(s)} 段（單位：天／季）&#x27;)
+        for q in (0.25, 0.50, 0.75, 0.90):
+            print(f&#x27;    第 {int(q*100):&gt;2} 百分位：{s.quantile(q):&gt;5.0f} 天（{s.quantile(q)/91.3:&gt;4.1f} 季）&#x27;)
+        print(f&#x27;  中位數 {s.median():.0f} 天（{s.median()/91.3:.1f} 季）  平均 {s.mean():.0f} 天&#x27;)
+        print(f&#x27;  超過一年（365 天）的比率：{(s &gt; 365).mean()*100:.1f}%&#x27;)
+        print(f&#x27;  超過一季（91 天）的比率：{(s &gt; 91).mean()*100:.1f}%&#x27;)
+        res[&#x27;趨勢長度&#x27;] = {
+            &#x27;中位數天&#x27;: float(s.median()), &#x27;平均天&#x27;: float(s.mean()),
+            &#x27;超過一年比率&#x27;: float((s &gt; 365).mean()), &#x27;超過一季比率&#x27;: float((s &gt; 91).mean()),
+            &#x27;樣本數&#x27;: int(len(s)),
+        }
+
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, &#x27;rta.json&#x27;), &#x27;w&#x27;, encoding=&#x27;utf-8&#x27;) as f:
+        json.dump(res, f, ensure_ascii=False, indent=1)
+    print(f&#x27;\n結果已存 out/rta.json&#x27;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre>
+    <div class="codefoot">以上是跑出本頁數字所用的實際函式原始碼，由建置腳本自動擷取，不是另行重寫的版本。</div>
+  </div>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('codetoggle');
+  var box = document.getElementById('codewrap');
+  if (!btn || !box) return;
+  btn.addEventListener('click', function () {
+    var open = box.hidden;
+    box.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('open', open);
+  });
+
+  var cbtn = document.getElementById('copybtn');
+  var code = document.querySelector('#codewrap code');
+  if (!cbtn || !code) return;
+  var timer = null;
+  cbtn.addEventListener('click', function () {
+    var text = code.textContent;
+    var done = function () {
+      cbtn.classList.add('ok');
+      cbtn.querySelector('.copytext').textContent = '已複製';
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        cbtn.classList.remove('ok');
+        cbtn.querySelector('.copytext').textContent = '複製';
+      }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+    } else {
+      fallback(text, done);
+    }
+  });
+
+  /* Older mobile browsers and non-secure origins reject the async clipboard
+     API, so fall back to a hidden textarea + execCommand. */
+  function fallback(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+})();
+</script>
+
+<div class="build">版本 1.29.0 · 建置於 2026-11-29 10:12:51+0800</div>
 <a class="back bottom" href="index.html">← 回到策略列表</a>
 </div></div></body></html>
