@@ -244,5 +244,11 @@
   "built_at": "2026-11-29 11:18:51+0800",
   "notes": "**補上老魯卡片的計算腳本。**\n找到 workspace 的 laolu/analyze.py、analyze2.py、analyze3.py：\nlao-bfly → analyze3.py（蝶式期望值）、lao-gann → analyze.py（九方圖價位）、\nlao-system → analyze2.py（九方圖反轉＋2025-04 核對）；\nlao-mind／lao-teach 是心法卡，沒有計算腳本。\n顯示代碼現在也會從 workspace 的 laolu/ 目錄讀取。",
   "files": 76
+ },
+ {
+  "version": "1.29.3",
+  "built_at": "2026-11-29 11:21:24+0800",
+  "notes": "**新增「主題」篩選。**\n卡片上的 topic（燭型形態、選股、擇時、出場…）現在會自動生成篩選 chips，\n與來源、市場、結果、性質可疊加使用；「燭型形態」現在可直接點選。",
+  "files": 76
  }
 ]

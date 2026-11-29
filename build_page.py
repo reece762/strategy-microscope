@@ -23,13 +23,10 @@ BG = '#0d1117'
 # Bump VERSION on every change to copy, data or layout. Each build writes
 # build_meta.json plus a numbered snapshot in versions/, so any earlier build
 # can be restored by copying versions/v<N>/ back over the served files.
-VERSION = '1.29.2'
-VERSION_NOTES = ('**補上老魯卡片的計算腳本。**\n'
-                 '找到 workspace 的 laolu/analyze.py、analyze2.py、analyze3.py：\n'
-                 'lao-bfly → analyze3.py（蝶式期望值）、lao-gann → analyze.py（九方圖價位）、\n'
-                 'lao-system → analyze2.py（九方圖反轉＋2025-04 核對）；\n'
-                 'lao-mind／lao-teach 是心法卡，沒有計算腳本。\n'
-                 '顯示代碼現在也會從 workspace 的 laolu/ 目錄讀取。')
+VERSION = '1.29.3'
+VERSION_NOTES = ('**新增「主題」篩選。**\n'
+                 '卡片上的 topic（燭型形態、選股、擇時、出場…）現在會自動生成篩選 chips，\n'
+                 '與來源、市場、結果、性質可疊加使用；「燭型形態」現在可直接點選。')
 VERSION_PREV = ('v1.24.0 新增英文頻道兩張卡（10 條選股篩選器）；'
                 '並修掉「資料不足被算成通過 0 條」與「閏年 span 差一天」兩個實質錯誤。')
 BUILD_AT = os.environ.get('XBX_BUILD_AT') or time.strftime('%Y-%m-%d %H:%M:%S%z')
@@ -388,6 +385,13 @@ def main():
     AUTHOR_CHIPS = '\n'.join(
         f'  <div class="chip" data-facet="author" data-val="{_a}">{_a} ({_n})</div>'
         for _a, _n in sorted(_authors.items(), key=lambda kv: (-kv[1], kv[0])))
+    # 主題 chips 同理：卡片上的 topic 若沒有對應篩選，讀者只能看到標籤、不能篩。
+    _topics = {}
+    for _t in _re.findall(r'data-topic="([^"]+)"', pages):
+        _topics[_t] = _topics.get(_t, 0) + 1
+    TOPIC_CHIPS = '\n'.join(
+        f'  <div class="chip" data-facet="topic" data-val="{_t}">{_t} ({_n})</div>'
+        for _t, _n in sorted(_topics.items(), key=lambda kv: (-kv[1], kv[0])))
     counts = {
         '__N_CARDS__': str(n_cards),
         '__N_RUN__': str(n_cards - n_na),
@@ -395,6 +399,7 @@ def main():
         '__N_FAIL__': str(_cnt(r'data-grade="[CD]"')),
         '__N_NA__': str(n_na),
         '__AUTHOR_CHIPS__': AUTHOR_CHIPS,
+        '__TOPIC_CHIPS__': TOPIC_CHIPS,
         '__C_US__': str(_cnt(r'data-market="us"')),
         '__C_HK__': str(_cnt(r'data-market="hk"')),
         '__C_CRYPTO__': str(_cnt(r'data-market="crypto"')),
@@ -803,7 +808,7 @@ def build_cards(res, em, yr, CARDS_SERIES):
             f'<span class="tag vid">{vid}</span>' for vid, _ in video_links(c))
 
         out.append(f'''
-<article class="card" data-market="{c['market']}" data-grade="{c['grade']}" data-author="{c['author']}" data-kind="{card_kind(c)}" id="{c['id']}">
+<article class="card" data-market="{c['market']}" data-grade="{c['grade']}" data-author="{c['author']}" data-topic="{c['topic']}" data-kind="{card_kind(c)}" id="{c['id']}">
   <header class="chead">
     <div class="ctags"><span class="tag author">{c['author']}</span><span class="tag">{c['topic']}</span>{vid_tags}</div>
     <span class="grade" style="--gc:{col}">{letter}</span>
@@ -1014,6 +1019,8 @@ user-select:none}
 .chip.reset:hover{color:#f85149;border-color:#f85149}
 .chip[data-facet="author"]{border-color:#3d4a5c}
 .chip[data-facet="author"].on{background:#d29922;border-color:#d29922;color:#0d1117}
+.chip[data-facet="topic"]{border-color:#3d4a5c}
+.chip[data-facet="topic"].on{background:#8957e5;border-color:#8957e5;color:#fff}
 .fcount{font-size:12px;color:var(--tx3);margin:0 0 18px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(150px,11vw,210px),1fr));gap:10px;margin:18px 0 26px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
@@ -1101,6 +1108,9 @@ footer a:hover{color:var(--acc)}
   <span class="flabel">來源</span>
 __AUTHOR_CHIPS__
   <span class="fsep"></span>
+  <span class="flabel">主題</span>
+__TOPIC_CHIPS__
+  <span class="fsep"></span>
   <span class="flabel">市場</span>
   <div class="chip" data-facet="market" data-val="us">美股 (__C_US__)</div>
   <div class="chip" data-facet="market" data-val="hk">港股 (__C_HK__)</div>
@@ -1144,13 +1154,14 @@ Binance 公開封存（BTC/USDT 2017–2026）。<br>
 /* Multi-select facets.
    Selections within one facet are OR; different facets are AND.
    Clicking an active chip deselects it, so 邢不行+美股 -> click 美股 -> only 邢不行. */
-var state = {author: new Set(), market: new Set(), grade: new Set(), kind: new Set()};
+var state = {author: new Set(), topic: new Set(), market: new Set(), grade: new Set(), kind: new Set()};
 var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
 
 function matches(card) {
-  var a = card.dataset.author, m = card.dataset.market, g = card.dataset.grade,
-      k = card.dataset.kind;
+  var a = card.dataset.author, t = card.dataset.topic, m = card.dataset.market,
+      g = card.dataset.grade, k = card.dataset.kind;
   if (state.author.size && !state.author.has(a)) return false;
+  if (state.topic.size && !state.topic.has(t)) return false;
   if (state.market.size && !state.market.has(m)) return false;
   if (state.kind.size && !state.kind.has(k)) return false;
   if (state.grade.size) {

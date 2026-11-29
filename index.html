@@ -36,6 +36,8 @@ user-select:none}
 .chip.reset:hover{color:#f85149;border-color:#f85149}
 .chip[data-facet="author"]{border-color:#3d4a5c}
 .chip[data-facet="author"].on{background:#d29922;border-color:#d29922;color:#0d1117}
+.chip[data-facet="topic"]{border-color:#3d4a5c}
+.chip[data-facet="topic"].on{background:#8957e5;border-color:#8957e5;color:#fff}
 .fcount{font-size:12px;color:var(--tx3);margin:0 0 18px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(150px,11vw,210px),1fr));gap:10px;margin:18px 0 26px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
@@ -141,6 +143,37 @@ footer a:hover{color:var(--acc)}
   <div class="chip" data-facet="author" data-val="春哥 / J Law">春哥 / J Law (1)</div>
   <div class="chip" data-facet="author" data-val="春哥美股投資 Spring Invest">春哥美股投資 Spring Invest (1)</div>
   <span class="fsep"></span>
+  <span class="flabel">主題</span>
+  <div class="chip" data-facet="topic" data-val="擇時">擇時 (7)</div>
+  <div class="chip" data-facet="topic" data-val="日曆效應">日曆效應 (6)</div>
+  <div class="chip" data-facet="topic" data-val="無法移植">無法移植 (6)</div>
+  <div class="chip" data-facet="topic" data-val="選股">選股 (6)</div>
+  <div class="chip" data-facet="topic" data-val="出場">出場 (5)</div>
+  <div class="chip" data-facet="topic" data-val="技術指標">技術指標 (5)</div>
+  <div class="chip" data-facet="topic" data-val="燭型形態">燭型形態 (4)</div>
+  <div class="chip" data-facet="topic" data-val="進場">進場 (4)</div>
+  <div class="chip" data-facet="topic" data-val="心法">心法 (3)</div>
+  <div class="chip" data-facet="topic" data-val="支撐阻力">支撐阻力 (3)</div>
+  <div class="chip" data-facet="topic" data-val="資產配置">資產配置 (3)</div>
+  <div class="chip" data-facet="topic" data-val="風險管理">風險管理 (3)</div>
+  <div class="chip" data-facet="topic" data-val="事件交易">事件交易 (2)</div>
+  <div class="chip" data-facet="topic" data-val="市場結構">市場結構 (2)</div>
+  <div class="chip" data-facet="topic" data-val="量價結構">量價結構 (2)</div>
+  <div class="chip" data-facet="topic" data-val="均線">均線 (1)</div>
+  <div class="chip" data-facet="topic" data-val="定期定額">定期定額 (1)</div>
+  <div class="chip" data-facet="topic" data-val="幣種輪動">幣種輪動 (1)</div>
+  <div class="chip" data-facet="topic" data-val="斐波那契">斐波那契 (1)</div>
+  <div class="chip" data-facet="topic" data-val="方法調查">方法調查 (1)</div>
+  <div class="chip" data-facet="topic" data-val="日內策略">日內策略 (1)</div>
+  <div class="chip" data-facet="topic" data-val="期權">期權 (1)</div>
+  <div class="chip" data-facet="topic" data-val="機構行為">機構行為 (1)</div>
+  <div class="chip" data-facet="topic" data-val="江恩">江恩 (1)</div>
+  <div class="chip" data-facet="topic" data-val="程式實作">程式實作 (1)</div>
+  <div class="chip" data-facet="topic" data-val="策略組合">策略組合 (1)</div>
+  <div class="chip" data-facet="topic" data-val="綜合檢驗">綜合檢驗 (1)</div>
+  <div class="chip" data-facet="topic" data-val="缺口">缺口 (1)</div>
+  <div class="chip" data-facet="topic" data-val="風格輪動">風格輪動 (1)</div>
+  <span class="fsep"></span>
   <span class="flabel">市場</span>
   <div class="chip" data-facet="market" data-val="us">美股 (58)</div>
   <div class="chip" data-facet="market" data-val="hk">港股 (1)</div>
@@ -168,7 +201,7 @@ footer a:hover{color:var(--acc)}
 
 <div class="grid">
 
-<article class="card" data-market="us" data-grade="B" data-author="SEC 13F" data-kind="backtest" id="inst-13f">
+<article class="card" data-market="us" data-grade="B" data-author="SEC 13F" data-topic="機構行為" data-kind="backtest" id="inst-13f">
   <header class="chead">
     <div class="ctags"><span class="tag author">SEC 13F</span><span class="tag">機構行為</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -180,7 +213,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_inst-13f.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="Law Wai-Sum（@LawStock）" data-kind="backtest" id="usvcp-law">
+<article class="card" data-market="us" data-grade="C" data-author="Law Wai-Sum（@LawStock）" data-topic="燭型形態" data-kind="backtest" id="usvcp-law">
   <header class="chead">
     <div class="ctags"><span class="tag author">Law Wai-Sum（@LawStock）</span><span class="tag">燭型形態</span><span class="tag vid">BV1ipyUzoEHz</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -192,7 +225,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_usvcp-law.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="hk" data-grade="B" data-author="Law Wai-Sum（@LawStock）" data-kind="backtest" id="hkvcp-law">
+<article class="card" data-market="hk" data-grade="B" data-author="Law Wai-Sum（@LawStock）" data-topic="燭型形態" data-kind="backtest" id="hkvcp-law">
   <header class="chead">
     <div class="ctags"><span class="tag author">Law Wai-Sum（@LawStock）</span><span class="tag">燭型形態</span><span class="tag vid">BV1ipyUzoEHz</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -204,7 +237,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_hkvcp-law.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="不聪明钱交易" data-kind="backtest" id="orb-opening-range">
+<article class="card" data-market="us" data-grade="C" data-author="不聪明钱交易" data-topic="日內策略" data-kind="backtest" id="orb-opening-range">
   <header class="chead">
     <div class="ctags"><span class="tag author">不聪明钱交易</span><span class="tag">日內策略</span><span class="tag vid">BV1b74i6DE2V</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -216,7 +249,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_orb-opening-range.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="crypto" data-grade="D" data-author="RTA 交易之路" data-kind="backtest" id="rta-ma120">
+<article class="card" data-market="crypto" data-grade="D" data-author="RTA 交易之路" data-topic="擇時" data-kind="backtest" id="rta-ma120">
   <header class="chead">
     <div class="ctags"><span class="tag author">RTA 交易之路</span><span class="tag">擇時</span><span class="tag vid">NModHNcmOFc</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -228,7 +261,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_rta-ma120.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="crypto" data-grade="B" data-author="RTA 交易之路" data-kind="backtest" id="rta-scale">
+<article class="card" data-market="crypto" data-grade="B" data-author="RTA 交易之路" data-topic="市場結構" data-kind="backtest" id="rta-scale">
   <header class="chead">
     <div class="ctags"><span class="tag author">RTA 交易之路</span><span class="tag">市場結構</span><span class="tag vid">NModHNcmOFc</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -240,7 +273,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_rta-scale.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="B" data-author="老魯隨筆" data-kind="backtest" id="lao-bfly">
+<article class="card" data-market="us" data-grade="B" data-author="老魯隨筆" data-topic="期權" data-kind="backtest" id="lao-bfly">
   <header class="chead">
     <div class="ctags"><span class="tag author">老魯隨筆</span><span class="tag">期權</span><span class="tag vid">Hyk40GsOFjM</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -252,7 +285,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_lao-bfly.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="老魯隨筆" data-kind="backtest" id="lao-gann">
+<article class="card" data-market="us" data-grade="D" data-author="老魯隨筆" data-topic="江恩" data-kind="backtest" id="lao-gann">
   <header class="chead">
     <div class="ctags"><span class="tag author">老魯隨筆</span><span class="tag">江恩</span><span class="tag vid">UnIevHKurL4</span><span class="tag vid">JdMD75gv9gg</span><span class="tag vid">IweI4y99FaM</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -264,7 +297,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_lao-gann.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="阿尔法量化价格行为" data-kind="backtest" id="al-pa-bug">
+<article class="card" data-market="us" data-grade="D" data-author="阿尔法量化价格行为" data-topic="程式實作" data-kind="backtest" id="al-pa-bug">
   <header class="chead">
     <div class="ctags"><span class="tag author">阿尔法量化价格行为</span><span class="tag">程式實作</span><span class="tag vid">BV1EnJ569EEE</span><span class="tag vid">BV1xeLm6JEnQ</span><span class="tag vid">BV1s7je62Edt</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -276,7 +309,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_al-pa-bug.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="阿尔法量化价格行为" data-kind="backtest" id="al-sr">
+<article class="card" data-market="us" data-grade="D" data-author="阿尔法量化价格行为" data-topic="支撐阻力" data-kind="backtest" id="al-sr">
   <header class="chead">
     <div class="ctags"><span class="tag author">阿尔法量化价格行为</span><span class="tag">支撐阻力</span><span class="tag vid">BV1EnJ569EEE</span><span class="tag vid">BV1s7je62Edt</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -288,7 +321,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_al-sr.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="阿尔法量化价格行为" data-kind="backtest" id="al-six">
+<article class="card" data-market="us" data-grade="D" data-author="阿尔法量化价格行为" data-topic="策略組合" data-kind="backtest" id="al-six">
   <header class="chead">
     <div class="ctags"><span class="tag author">阿尔法量化价格行为</span><span class="tag">策略組合</span><span class="tag vid">BV1iqgQ6NE65</span><span class="tag vid">BV1D3DCBaEVW</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -300,7 +333,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_al-six.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="Phil Town（Rule #1）" data-kind="backtest" id="n11-philtown">
+<article class="card" data-market="us" data-grade="C" data-author="Phil Town（Rule #1）" data-topic="選股" data-kind="backtest" id="n11-philtown">
   <header class="chead">
     <div class="ctags"><span class="tag author">Phil Town（Rule #1）</span><span class="tag">選股</span><span class="tag vid">n1FAWFOq_bs</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -312,7 +345,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n11-philtown.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="Everything Money（Paul & Seth）" data-kind="backtest" id="n11-everymoney">
+<article class="card" data-market="us" data-grade="C" data-author="Everything Money（Paul & Seth）" data-topic="選股" data-kind="backtest" id="n11-everymoney">
   <header class="chead">
     <div class="ctags"><span class="tag author">Everything Money（Paul & Seth）</span><span class="tag">選股</span><span class="tag vid">1u6qvel9XnM</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -324,7 +357,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n11-everymoney.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="Bow（bowinvest）" data-kind="backtest" id="n10-screen">
+<article class="card" data-market="us" data-grade="C" data-author="Bow（bowinvest）" data-topic="選股" data-kind="backtest" id="n10-screen">
   <header class="chead">
     <div class="ctags"><span class="tag author">Bow（bowinvest）</span><span class="tag">選股</span><span class="tag vid">Hnjv6Bes9AE</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -336,7 +369,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n10-screen.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="J Law" data-kind="backtest" id="n9-turtle">
+<article class="card" data-market="us" data-grade="D" data-author="J Law" data-topic="進場" data-kind="backtest" id="n9-turtle">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">進場</span><span class="tag vid">34W10kFBC0U</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -348,7 +381,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n9-turtle.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="J Law" data-kind="backtest" id="n9-breadth">
+<article class="card" data-market="us" data-grade="C" data-author="J Law" data-topic="擇時" data-kind="backtest" id="n9-breadth">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">擇時</span><span class="tag vid">YEhOJaQqhZQ</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -360,7 +393,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n9-breadth.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="B" data-author="J Law" data-kind="backtest" id="n9-ep1">
+<article class="card" data-market="us" data-grade="B" data-author="J Law" data-topic="進場" data-kind="backtest" id="n9-ep1">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">進場</span><span class="tag vid">vpKJoVtic_Y</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -372,7 +405,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n9-ep1.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="J Law" data-kind="backtest" id="n8-ma">
+<article class="card" data-market="us" data-grade="C" data-author="J Law" data-topic="均線" data-kind="backtest" id="n8-ma">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">均線</span><span class="tag vid">Q4Ersajf9qg</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -384,7 +417,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n8-ma.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="J Law" data-kind="backtest" id="n8-pullback">
+<article class="card" data-market="us" data-grade="C" data-author="J Law" data-topic="進場" data-kind="backtest" id="n8-pullback">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">進場</span><span class="tag vid">1_QYg9V5xqc</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -396,7 +429,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n8-pullback.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="J Law" data-kind="backtest" id="n8-crash">
+<article class="card" data-market="us" data-grade="C" data-author="J Law" data-topic="擇時" data-kind="backtest" id="n8-crash">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">擇時</span><span class="tag vid">MoVU4tpLmIU</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -408,7 +441,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n8-crash.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="J Law" data-kind="backtest" id="n8-darvas">
+<article class="card" data-market="us" data-grade="D" data-author="J Law" data-topic="進場" data-kind="backtest" id="n8-darvas">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">進場</span><span class="tag vid">wx2lkQbeebE</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -420,7 +453,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n8-darvas.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="J Law" data-kind="backtest" id="n7-top">
+<article class="card" data-market="us" data-grade="D" data-author="J Law" data-topic="出場" data-kind="backtest" id="n7-top">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">出場</span><span class="tag vid">4UJvLrOYAMg</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -432,7 +465,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n7-top.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="B" data-author="J Law" data-kind="backtest" id="n7-extend">
+<article class="card" data-market="us" data-grade="B" data-author="J Law" data-topic="出場" data-kind="backtest" id="n7-extend">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">出場</span><span class="tag vid">yIZOvhDgKRg</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -444,7 +477,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n7-extend.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="J Law" data-kind="backtest" id="n7-weaken">
+<article class="card" data-market="us" data-grade="D" data-author="J Law" data-topic="出場" data-kind="backtest" id="n7-weaken">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">出場</span><span class="tag vid">YEqkRFxN1IU</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -456,7 +489,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n7-weaken.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="J Law" data-kind="backtest" id="n7-resist">
+<article class="card" data-market="us" data-grade="D" data-author="J Law" data-topic="出場" data-kind="backtest" id="n7-resist">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">出場</span><span class="tag vid">_lUJIHcbZBc</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -468,7 +501,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n7-resist.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="J Law" data-kind="backtest" id="n7-market">
+<article class="card" data-market="us" data-grade="C" data-author="J Law" data-topic="出場" data-kind="backtest" id="n7-market">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">出場</span><span class="tag vid">Myh-R2oald4</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -480,7 +513,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n7-market.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="春哥 / J Law" data-kind="backtest" id="n6-trendline">
+<article class="card" data-market="us" data-grade="D" data-author="春哥 / J Law" data-topic="支撐阻力" data-kind="backtest" id="n6-trendline">
   <header class="chead">
     <div class="ctags"><span class="tag author">春哥 / J Law</span><span class="tag">支撐阻力</span><span class="tag vid">XClOoOIiwpE</span><span class="tag vid">zbb09zSKYts</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -492,7 +525,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n6-trendline.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="J Law" data-kind="backtest" id="n6-channel">
+<article class="card" data-market="us" data-grade="D" data-author="J Law" data-topic="支撐阻力" data-kind="backtest" id="n6-channel">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">支撐阻力</span><span class="tag vid">BM3jm780w4Q</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -504,7 +537,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n6-channel.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="J Law" data-kind="backtest" id="n6-vcp">
+<article class="card" data-market="us" data-grade="C" data-author="J Law" data-topic="燭型形態" data-kind="backtest" id="n6-vcp">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">燭型形態</span><span class="tag vid">qBAcdEshRX8</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -516,7 +549,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n6-vcp.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="春哥美股投資 Spring Invest" data-kind="backtest" id="n5-spring">
+<article class="card" data-market="us" data-grade="D" data-author="春哥美股投資 Spring Invest" data-topic="選股" data-kind="backtest" id="n5-spring">
   <header class="chead">
     <div class="ctags"><span class="tag author">春哥美股投資 Spring Invest</span><span class="tag">選股</span><span class="tag vid">hYl3wacaB5A</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -528,7 +561,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n5-spring.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="B" data-author="學術文獻 PEAD" data-kind="backtest" id="n5-pead">
+<article class="card" data-market="us" data-grade="B" data-author="學術文獻 PEAD" data-topic="事件交易" data-kind="backtest" id="n5-pead">
   <header class="chead">
     <div class="ctags"><span class="tag author">學術文獻 PEAD</span><span class="tag">事件交易</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -540,7 +573,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n5-pead.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="WorldQuant Alpha101" data-kind="backtest" id="n5-alpha101">
+<article class="card" data-market="us" data-grade="C" data-author="WorldQuant Alpha101" data-topic="技術指標" data-kind="backtest" id="n5-alpha101">
   <header class="chead">
     <div class="ctags"><span class="tag author">WorldQuant Alpha101</span><span class="tag">技術指標</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -552,7 +585,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n5-alpha101.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-kind="backtest" id="t1-macd">
+<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-topic="技術指標" data-kind="backtest" id="t1-macd">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">技術指標</span><span class="tag vid">NO5JOVjDO_I</span><span class="tag vid">DJ7nzs9k5hM</span><span class="tag vid">HcYaHSqCQAY</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -564,7 +597,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_t1-macd.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="B" data-author="邢不行" data-kind="backtest" id="t1-gap">
+<article class="card" data-market="us" data-grade="B" data-author="邢不行" data-topic="量價結構" data-kind="backtest" id="t1-gap">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">量價結構</span><span class="tag vid">mUMyXYxpL24</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -576,7 +609,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_t1-gap.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-kind="backtest" id="t1-kdj">
+<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-topic="技術指標" data-kind="backtest" id="t1-kdj">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">技術指標</span><span class="tag vid">LENnqMT7NH8</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -588,7 +621,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_t1-kdj.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="B" data-author="邢不行" data-kind="backtest" id="t1-month">
+<article class="card" data-market="us" data-grade="B" data-author="邢不行" data-topic="日曆效應" data-kind="backtest" id="t1-month">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">日曆效應</span><span class="tag vid">B3N9s41YcUE</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -600,7 +633,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_t1-month.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="crypto" data-grade="B" data-author="邢不行" data-kind="backtest" id="t1-intraday">
+<article class="card" data-market="crypto" data-grade="B" data-author="邢不行" data-topic="市場結構" data-kind="backtest" id="t1-intraday">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">市場結構</span><span class="tag vid">CvDPVtOalCY</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -612,7 +645,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_t1-intraday.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-kind="backtest" id="t1-rotation">
+<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-topic="風格輪動" data-kind="backtest" id="t1-rotation">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">風格輪動</span><span class="tag vid">b_ERGIP8U1k</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -624,7 +657,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_t1-rotation.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="邢不行" data-kind="backtest" id="t2-markowitz">
+<article class="card" data-market="us" data-grade="C" data-author="邢不行" data-topic="資產配置" data-kind="backtest" id="t2-markowitz">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">資產配置</span><span class="tag vid">axLvMf4qBBk</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -636,7 +669,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_t2-markowitz.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="crypto" data-grade="B" data-author="邢不行" data-kind="backtest" id="t2-dca">
+<article class="card" data-market="crypto" data-grade="B" data-author="邢不行" data-topic="定期定額" data-kind="backtest" id="t2-dca">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">定期定額</span><span class="tag vid">5RzvGxU_2Ak</span><span class="tag vid">9QERjmLYLFw</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -648,7 +681,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_t2-dca.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="crypto" data-grade="B" data-author="邢不行" data-kind="backtest" id="t2-btceth">
+<article class="card" data-market="crypto" data-grade="B" data-author="邢不行" data-topic="幣種輪動" data-kind="backtest" id="t2-btceth">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">幣種輪動</span><span class="tag vid">YhEz95Vmm14</span><span class="tag vid">26FDkdaT8fo</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -660,7 +693,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_t2-btceth.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-kind="backtest" id="n4-kline">
+<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-topic="燭型形態" data-kind="backtest" id="n4-kline">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">燭型形態</span><span class="tag vid">PM0z7SeJOWA</span><span class="tag vid">kIniDabV8Oo</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -672,7 +705,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n4-kline.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-kind="backtest" id="n4-ma">
+<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-topic="技術指標" data-kind="backtest" id="n4-ma">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">技術指標</span><span class="tag vid">ENWCSojkmvs</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -684,7 +717,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n4-ma.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="邢不行" data-kind="backtest" id="n4-barbell">
+<article class="card" data-market="us" data-grade="C" data-author="邢不行" data-topic="資產配置" data-kind="backtest" id="n4-barbell">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">資產配置</span><span class="tag vid">Ri5bSmMnoYw</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -696,7 +729,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n4-barbell.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-kind="backtest" id="n4-volume">
+<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-topic="量價結構" data-kind="backtest" id="n4-volume">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">量價結構</span><span class="tag vid">ilb2Xh1se-E</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -708,7 +741,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n4-volume.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="邢不行" data-kind="backtest" id="n4-perm">
+<article class="card" data-market="us" data-grade="C" data-author="邢不行" data-topic="資產配置" data-kind="backtest" id="n4-perm">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">資產配置</span><span class="tag vid">wSZeRkeOh0E</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -720,7 +753,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n4-perm.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="C" data-author="邢不行" data-kind="backtest" id="wd-us">
+<article class="card" data-market="us" data-grade="C" data-author="邢不行" data-topic="日曆效應" data-kind="backtest" id="wd-us">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">日曆效應</span><span class="tag vid">BV1si4y177RU</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -732,7 +765,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_wd-us.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-kind="backtest" id="skip-nas">
+<article class="card" data-market="us" data-grade="D" data-author="邢不行" data-topic="日曆效應" data-kind="backtest" id="skip-nas">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">日曆效應</span><span class="tag vid">BV1si4y177RU</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -744,7 +777,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_skip-nas.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="B" data-author="邢不行" data-kind="backtest" id="skip-etf">
+<article class="card" data-market="us" data-grade="B" data-author="邢不行" data-topic="日曆效應" data-kind="backtest" id="skip-etf">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">日曆效應</span><span class="tag vid">BV1si4y177RU</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -756,7 +789,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_skip-etf.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="A" data-author="邢不行" data-kind="backtest" id="regime">
+<article class="card" data-market="us" data-grade="A" data-author="邢不行" data-topic="擇時" data-kind="backtest" id="regime">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">擇時</span><span class="tag vid">BV1si4y177RU</span></div>
     <span class="grade" style="--gc:#3fb950">A</span>
@@ -768,7 +801,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_regime.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="crypto" data-grade="B" data-author="邢不行" data-kind="backtest" id="btc-skip">
+<article class="card" data-market="crypto" data-grade="B" data-author="邢不行" data-topic="日曆效應" data-kind="backtest" id="btc-skip">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">日曆效應</span><span class="tag vid">BV1si4y177RU</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -780,7 +813,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_btc-skip.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="crypto" data-grade="B" data-author="邢不行" data-kind="backtest" id="btc-regime">
+<article class="card" data-market="crypto" data-grade="B" data-author="邢不行" data-topic="擇時" data-kind="backtest" id="btc-regime">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">擇時</span><span class="tag vid">BV1si4y177RU</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -792,7 +825,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_btc-regime.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="B" data-author="邢不行" data-kind="backtest" id="calendar">
+<article class="card" data-market="us" data-grade="B" data-author="邢不行" data-topic="日曆效應" data-kind="backtest" id="calendar">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">日曆效應</span><span class="tag vid">BV1638968EzE</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -804,7 +837,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_calendar.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="crypto" data-grade="D" data-author="提阿非羅大人 TiaBTC" data-kind="backtest" id="tia-eight">
+<article class="card" data-market="crypto" data-grade="D" data-author="提阿非羅大人 TiaBTC" data-topic="綜合檢驗" data-kind="backtest" id="tia-eight">
   <header class="chead">
     <div class="ctags"><span class="tag author">提阿非羅大人 TiaBTC</span><span class="tag">綜合檢驗</span><span class="tag vid">1WpTDM8NM5g</span><span class="tag vid">2d9XlERn6kg</span><span class="tag vid">6VY2qDzpNbk</span><span class="tag vid">7bTMSZT-eiQ</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -816,7 +849,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_tia-eight.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="crypto" data-grade="C" data-author="提阿非羅大人 TiaBTC" data-kind="backtest" id="tia-funding">
+<article class="card" data-market="crypto" data-grade="C" data-author="提阿非羅大人 TiaBTC" data-topic="擇時" data-kind="backtest" id="tia-funding">
   <header class="chead">
     <div class="ctags"><span class="tag author">提阿非羅大人 TiaBTC</span><span class="tag">擇時</span><span class="tag vid">dHkDnDxYlts</span><span class="tag vid">sODb361o-HY</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -828,7 +861,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_tia-funding.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="crypto" data-grade="C" data-author="提阿非羅大人 TiaBTC" data-kind="backtest" id="tia-gap">
+<article class="card" data-market="crypto" data-grade="C" data-author="提阿非羅大人 TiaBTC" data-topic="缺口" data-kind="backtest" id="tia-gap">
   <header class="chead">
     <div class="ctags"><span class="tag author">提阿非羅大人 TiaBTC</span><span class="tag">缺口</span><span class="tag vid">ab5GUxw2GBs</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -840,7 +873,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_tia-gap.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="crypto" data-grade="D" data-author="提阿非羅大人 TiaBTC" data-kind="backtest" id="tia-fib">
+<article class="card" data-market="crypto" data-grade="D" data-author="提阿非羅大人 TiaBTC" data-topic="斐波那契" data-kind="backtest" id="tia-fib">
   <header class="chead">
     <div class="ctags"><span class="tag author">提阿非羅大人 TiaBTC</span><span class="tag">斐波那契</span><span class="tag vid">jyvMaEVCxe0</span><span class="tag vid">gBaURrIGoLs</span></div>
     <span class="grade" style="--gc:#f85149">D</span>
@@ -852,7 +885,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_tia-fib.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="crypto" data-grade="C" data-author="提阿非羅大人 TiaBTC" data-kind="backtest" id="tia-news">
+<article class="card" data-market="crypto" data-grade="C" data-author="提阿非羅大人 TiaBTC" data-topic="事件交易" data-kind="backtest" id="tia-news">
   <header class="chead">
     <div class="ctags"><span class="tag author">提阿非羅大人 TiaBTC</span><span class="tag">事件交易</span><span class="tag vid">E1BFjbYS0_o</span><span class="tag vid">7bTMSZT-eiQ</span></div>
     <span class="grade" style="--gc:#d29922">C</span>
@@ -864,7 +897,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_tia-news.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="B" data-author="兩套方法交叉比對" data-kind="chart" id="n11-roic">
+<article class="card" data-market="us" data-grade="B" data-author="兩套方法交叉比對" data-topic="選股" data-kind="chart" id="n11-roic">
   <header class="chead">
     <div class="ctags"><span class="tag author">兩套方法交叉比對</span><span class="tag">選股</span><span class="tag vid">n1FAWFOq_bs</span><span class="tag vid">1u6qvel9XnM</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -876,7 +909,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n11-roic.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="B" data-author="Bow（bowinvest）" data-kind="chart" id="n10-filters">
+<article class="card" data-market="us" data-grade="B" data-author="Bow（bowinvest）" data-topic="選股" data-kind="chart" id="n10-filters">
   <header class="chead">
     <div class="ctags"><span class="tag author">Bow（bowinvest）</span><span class="tag">選股</span><span class="tag vid">Hnjv6Bes9AE</span></div>
     <span class="grade" style="--gc:#58a6ff">B</span>
@@ -888,7 +921,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n10-filters.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="NA" data-author="J Law" data-kind="mindset" id="n6-panic">
+<article class="card" data-market="us" data-grade="NA" data-author="J Law" data-topic="擇時" data-kind="mindset" id="n6-panic">
   <header class="chead">
     <div class="ctags"><span class="tag author">J Law</span><span class="tag">擇時</span><span class="tag vid">xVXB5AIg9dk</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -900,7 +933,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n6-panic.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="NA" data-author="中文圈頻道調查" data-kind="mindset" id="n5-chsurvey">
+<article class="card" data-market="us" data-grade="NA" data-author="中文圈頻道調查" data-topic="方法調查" data-kind="mindset" id="n5-chsurvey">
   <header class="chead">
     <div class="ctags"><span class="tag author">中文圈頻道調查</span><span class="tag">方法調查</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -912,7 +945,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n5-chsurvey.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="NA" data-author="邢不行" data-kind="unportable" id="t1-vr">
+<article class="card" data-market="us" data-grade="NA" data-author="邢不行" data-topic="技術指標" data-kind="unportable" id="t1-vr">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">技術指標</span><span class="tag vid">08lNIsMgylY</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -924,7 +957,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_t1-vr.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="NA" data-author="老魯隨筆" data-kind="mindset" id="lao-mind">
+<article class="card" data-market="us" data-grade="NA" data-author="老魯隨筆" data-topic="心法" data-kind="mindset" id="lao-mind">
   <header class="chead">
     <div class="ctags"><span class="tag author">老魯隨筆</span><span class="tag">心法</span><span class="tag vid">vcTVsROJoG0</span><span class="tag vid">CMMdA1bWcEQ</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -936,7 +969,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_lao-mind.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="NA" data-author="老魯隨筆" data-kind="mindset" id="lao-system">
+<article class="card" data-market="us" data-grade="NA" data-author="老魯隨筆" data-topic="心法" data-kind="mindset" id="lao-system">
   <header class="chead">
     <div class="ctags"><span class="tag author">老魯隨筆</span><span class="tag">心法</span><span class="tag vid">CMMdA1bWcEQ</span><span class="tag vid">kOcnKLHlngU</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -948,7 +981,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_lao-system.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="NA" data-author="老魯隨筆" data-kind="mindset" id="lao-teach">
+<article class="card" data-market="us" data-grade="NA" data-author="老魯隨筆" data-topic="心法" data-kind="mindset" id="lao-teach">
   <header class="chead">
     <div class="ctags"><span class="tag author">老魯隨筆</span><span class="tag">心法</span><span class="tag vid">CK_ofNnT2Lc</span><span class="tag vid">Vqznc2Bpaw0</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -960,7 +993,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_lao-teach.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="crypto" data-grade="NA" data-author="提阿非羅大人 TiaBTC" data-kind="unportable" id="tia-risk">
+<article class="card" data-market="crypto" data-grade="NA" data-author="提阿非羅大人 TiaBTC" data-topic="風險管理" data-kind="unportable" id="tia-risk">
   <header class="chead">
     <div class="ctags"><span class="tag author">提阿非羅大人 TiaBTC</span><span class="tag">風險管理</span><span class="tag vid">HRmnIGT2How</span><span class="tag vid">MQTh3UxCPmA</span><span class="tag vid">0PK_XiE1y94</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -972,7 +1005,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_tia-risk.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="NA" data-author="Jack Investment" data-kind="mindset" id="n5-jack-stop">
+<article class="card" data-market="us" data-grade="NA" data-author="Jack Investment" data-topic="風險管理" data-kind="mindset" id="n5-jack-stop">
   <header class="chead">
     <div class="ctags"><span class="tag author">Jack Investment</span><span class="tag">風險管理</span><span class="tag vid">wdwxnRfCYBE</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -984,7 +1017,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n5-jack-stop.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="NA" data-author="Jack Investment" data-kind="mindset" id="n5-jack-plan">
+<article class="card" data-market="us" data-grade="NA" data-author="Jack Investment" data-topic="風險管理" data-kind="mindset" id="n5-jack-plan">
   <header class="chead">
     <div class="ctags"><span class="tag author">Jack Investment</span><span class="tag">風險管理</span><span class="tag vid">jytpkdT1pfc</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -996,7 +1029,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n5-jack-plan.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="cn" data-grade="NA" data-author="邢不行" data-kind="unportable" id="n4-fx">
+<article class="card" data-market="cn" data-grade="NA" data-author="邢不行" data-topic="無法移植" data-kind="unportable" id="n4-fx">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">無法移植</span><span class="tag vid">5deQrzIdHAU</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -1008,7 +1041,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n4-fx.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="cn" data-grade="NA" data-author="邢不行" data-kind="unportable" id="n4-asus">
+<article class="card" data-market="cn" data-grade="NA" data-author="邢不行" data-topic="無法移植" data-kind="unportable" id="n4-asus">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">無法移植</span><span class="tag vid">Q_jBwLEk_6k</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -1020,7 +1053,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n4-asus.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="cn" data-grade="NA" data-author="邢不行" data-kind="unportable" id="n4-loan">
+<article class="card" data-market="cn" data-grade="NA" data-author="邢不行" data-topic="無法移植" data-kind="unportable" id="n4-loan">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">無法移植</span><span class="tag vid">rZoS-gZPSJA</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -1032,7 +1065,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_n4-loan.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="NA" data-author="邢不行" data-kind="unportable" id="northbound">
+<article class="card" data-market="us" data-grade="NA" data-author="邢不行" data-topic="無法移植" data-kind="unportable" id="northbound">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">無法移植</span><span class="tag vid">BV1c64y147Qz</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -1044,7 +1077,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_northbound.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="NA" data-author="邢不行" data-kind="unportable" id="retail">
+<article class="card" data-market="us" data-grade="NA" data-author="邢不行" data-topic="無法移植" data-kind="unportable" id="retail">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">無法移植</span><span class="tag vid">BV1m94y1S7ZZ</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -1056,7 +1089,7 @@ footer a:hover{color:var(--acc)}
   <a class="more" href="d_retail.html">詳細資料 →</a>
 </article>
 
-<article class="card" data-market="us" data-grade="NA" data-author="邢不行" data-kind="unportable" id="stockpick">
+<article class="card" data-market="us" data-grade="NA" data-author="邢不行" data-topic="無法移植" data-kind="unportable" id="stockpick">
   <header class="chead">
     <div class="ctags"><span class="tag author">邢不行</span><span class="tag">無法移植</span><span class="tag vid">BV1Dyni66ExJ</span></div>
     <span class="grade" style="--gc:#6e7681">—</span>
@@ -1075,7 +1108,7 @@ Binance 公開封存（BTC/USDT 2017–2026）。<br>
 成本假設：美股每趟 1 bp，港股每趟 20 bp，加密每趟 5 bp。全部信號只用前一交易日收盤，無前視。
 比較基準含「同曝險、不擇時」的固定槓桿買進持有，以避免把「少持倉」誤讀成「會擇時」。<br>
 逐字稿經 BibiGPT 取得。本頁為歷史資料檢驗，不構成投資建議。<br>
-<span class="ver">版本 1.29.2 · 建置於 2026-11-29 11:18:51+0800 · <a href="changelog.html">版本紀錄</a></span>
+<span class="ver">版本 1.29.3 · 建置於 2026-11-29 11:21:24+0800 · <a href="changelog.html">版本紀錄</a></span>
 </footer>
 </div>
 
@@ -1083,13 +1116,14 @@ Binance 公開封存（BTC/USDT 2017–2026）。<br>
 /* Multi-select facets.
    Selections within one facet are OR; different facets are AND.
    Clicking an active chip deselects it, so 邢不行+美股 -> click 美股 -> only 邢不行. */
-var state = {author: new Set(), market: new Set(), grade: new Set(), kind: new Set()};
+var state = {author: new Set(), topic: new Set(), market: new Set(), grade: new Set(), kind: new Set()};
 var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
 
 function matches(card) {
-  var a = card.dataset.author, m = card.dataset.market, g = card.dataset.grade,
-      k = card.dataset.kind;
+  var a = card.dataset.author, t = card.dataset.topic, m = card.dataset.market,
+      g = card.dataset.grade, k = card.dataset.kind;
   if (state.author.size && !state.author.has(a)) return false;
+  if (state.topic.size && !state.topic.has(t)) return false;
   if (state.market.size && !state.market.has(m)) return false;
   if (state.kind.size && !state.kind.has(k)) return false;
   if (state.grade.size) {
