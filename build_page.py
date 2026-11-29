@@ -23,16 +23,15 @@ BG = '#0d1117'
 # Bump VERSION on every change to copy, data or layout. Each build writes
 # build_meta.json plus a numbered snapshot in versions/, so any earlier build
 # can be restored by copying versions/v<N>/ back over the served files.
-VERSION = '1.27.0'
-VERSION_NOTES = ('**新增一張卡：ORB 開盤區間突破（C）。**\n'
-                 '資料：Futu OpenD 1 分鐘美股 K 線，2024-11-20–2026-11-11、495 個交易日；\n'
-                 'QQQ／SPY／IWM／NVDA／AAPL 共 2,442 筆；成本 1 bp／邊。\n'
-                 '結果：主要規則每筆 −0.019R（t=−0.65）、勝率 43.4%、獲利因子 0.96；\n'
-                 '零成本也只有 +0.020R（t=0.67）；160 組參數只有 39 組為正，最佳 t=0.61；\n'
-                 '影片的波動收縮、區間寬度、趨勢濾網大多讓結果更差；突破量 >1.5 倍是唯一偏正者\n'
-                 '（+0.124R／日，t=1.36）；SMC 假突破模型零成本 +0.236R（t=2.66），但停損中位數\n'
-                 '僅 0.084%，1 bp／邊成本下轉為 −0.122R。\n'
-                 '限制：只有 24 個月、五個流動性最好的美股、無訂單流資料。')
+VERSION = '1.28.0'
+VERSION_NOTES = ('**新增一張卡：Law Wai-Sum 的 VCP（港股機械化回測，B）。**\n'
+                 '資料：Futu OpenD 港股前復權日線，2016-01–2026-11；112 檔港股大型股；143 筆交易；\n'
+                 '成本 0.2%／邊。結果：每筆 +0.37R、勝率 40.6%、獲利因子 1.62；\n'
+                 '1% 風險、最多 5 檔的組合 11 年 +57%（年化 4.2%、最大回撤 −14.8%），\n'
+                 '同期恒指 +6.4%（年化 0.6%、最大回撤 −55.7%）；11 年 7 年為正。\n'
+                 '穩健性：2R +0.21R、5R +0.48R、成本 0.3% +0.35R、嚴格/寬鬆參數 +0.35R；\n'
+                 '改用 20 日均線移動停利只剩 +0.03R。\n'
+                 '限制：股票池為 2026 年指數成分股（存活者偏差）、只有大型股、無財報/催化劑。')
 VERSION_PREV = ('v1.24.0 新增英文頻道兩張卡（10 條選股篩選器）；'
                 '並修掉「資料不足被算成通過 0 條」與「閏年 span 差一天」兩個實質錯誤。')
 BUILD_AT = os.environ.get('XBX_BUILD_AT') or time.strftime('%Y-%m-%d %H:%M:%S%z')
@@ -335,6 +334,11 @@ def main():
         if os.path.exists(os.path.join(OUT, name + '.png')):
             imgs[name] = png_uri(name + '.png')
 
+    # Law Wai-Sum 的 VCP（港股）
+    for name in ['hkvcp_equity', 'hkvcp_yearly', 'hkvcp_dist']:
+        if os.path.exists(os.path.join(OUT, name + '.png')):
+            imgs[name] = png_uri(name + '.png')
+
     # --- comparison charts: one strategy + the same three benchmarks ---
     # spec comes from prep_series.py, already aligned and rebased to 1.0
     series = json.load(open(os.path.join(OUT, 'series.json')))
@@ -388,6 +392,7 @@ def main():
         '__N_NA__': str(n_na),
         '__AUTHOR_CHIPS__': AUTHOR_CHIPS,
         '__C_US__': str(_cnt(r'data-market="us"')),
+        '__C_HK__': str(_cnt(r'data-market="hk"')),
         '__C_CRYPTO__': str(_cnt(r'data-market="crypto"')),
         '__C_BT__': str(_cnt(r'data-kind="backtest"')),
         '__C_MIND__': str(_cnt(r'data-kind="mindset"')),
@@ -728,6 +733,13 @@ def build_cards(res, em, yr, CARDS_SERIES):
     except Exception as e:
         print(f'orb_cards 載入失敗：{type(e).__name__}: {e}')
 
+    # Law Wai-Sum 的 VCP：港股 112 檔、11 年、143 筆（一張卡）
+    try:
+        import hkvcp_cards
+        _new = hkvcp_cards.build() + _new
+    except Exception as e:
+        print(f'hkvcp_cards 載入失敗：{type(e).__name__}: {e}')
+
     # 13F 機構持倉：51 季、9 種門檻、樣本內外切分（一張卡）
     try:
         import inst_cards
@@ -1063,8 +1075,8 @@ footer a:hover{color:var(--acc)}
 
 <div class="wrap">
 <div class="hero">
-  <h1>他分享的策略，在美股與加密市場還有效嗎</h1>
-  <p>從他的影片裡挑出規則明確、可執行的策略，用美股 55 年與加密 9 年資料重跑。每張卡片都是獨立檢驗：先看帳面績效，再拆解它是否只是「少持倉」或「少數幾天」造成的假象。<b>評級只看證據強度，不看帳面報酬高低。</b></p>
+  <h1>他分享的策略，在美股、港股與加密市場還有效嗎</h1>
+  <p>從他的影片裡挑出規則明確、可執行的策略，用美股 55 年、港股 11 年與加密 9 年資料重跑。每張卡片都是獨立檢驗：先看帳面績效，再拆解它是否只是「少持倉」或「少數幾天」造成的假象。<b>評級只看證據強度，不看帳面報酬高低。</b></p>
 </div>
 
 <div class="filters">
@@ -1073,6 +1085,7 @@ __AUTHOR_CHIPS__
   <span class="fsep"></span>
   <span class="flabel">市場</span>
   <div class="chip" data-facet="market" data-val="us">美股 (__C_US__)</div>
+  <div class="chip" data-facet="market" data-val="hk">港股 (__C_HK__)</div>
   <div class="chip" data-facet="market" data-val="crypto">加密貨幣 (__C_CRYPTO__)</div>
   <span class="fsep"></span>
   <span class="flabel">結果</span>
@@ -1102,7 +1115,7 @@ __CARDS__
 <footer>
 資料來源：FRED（納斯達克綜合指數 1971–2026）、Nasdaq 日線（SPY/QQQ 2016–2026）、
 Binance 公開封存（BTC/USDT 2017–2026）。<br>
-成本假設：美股每趟 1 bp，加密每趟 5 bp。全部信號只用前一交易日收盤，無前視。
+成本假設：美股每趟 1 bp，港股每趟 20 bp，加密每趟 5 bp。全部信號只用前一交易日收盤，無前視。
 比較基準含「同曝險、不擇時」的固定槓桿買進持有，以避免把「少持倉」誤讀成「會擇時」。<br>
 逐字稿經 BibiGPT 取得。本頁為歷史資料檢驗，不構成投資建議。<br>
 <span class="ver">版本 __VERSION__ · 建置於 __BUILD_AT__ · <a href="changelog.html">版本紀錄</a></span>
