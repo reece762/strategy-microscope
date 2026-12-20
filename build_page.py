@@ -23,10 +23,11 @@ BG = '#0d1117'
 # Bump VERSION on every change to copy, data or layout. Each build writes
 # build_meta.json plus a numbered snapshot in versions/, so any earlier build
 # can be restored by copying versions/v<N>/ back over the served files.
-VERSION = '1.29.3'
-VERSION_NOTES = ('**新增「主題」篩選。**\n'
-                 '卡片上的 topic（燭型形態、選股、擇時、出場…）現在會自動生成篩選 chips，\n'
-                 '與來源、市場、結果、性質可疊加使用；「燭型形態」現在可直接點選。')
+VERSION = '1.30.0'
+VERSION_NOTES = ('**新增兩張卡：品質＋合理價格、QQQI 月月分紅退休策略。**\n'
+                 '品質組 2014–2023 年化 11.0%（SPY 12.7%）；QQQI 每月全領 26 年期末 $14,048，'
+                 '「低於本金不領」期末 $138,855，加入 QQQ/TQQQ/SGOV 輪動後期末 $112,690、最低帳戶 $67,513。\n'
+                 '限制：QQQI 2024 年前以 QQQ 代理、SGOV 2020 年前用 0% 現金；品質卡未扣稅、未做樣本外切分。')
 VERSION_PREV = ('v1.24.0 新增英文頻道兩張卡（10 條選股篩選器）；'
                 '並修掉「資料不足被算成通過 0 條」與「閏年 span 差一天」兩個實質錯誤。')
 BUILD_AT = os.environ.get('XBX_BUILD_AT') or time.strftime('%Y-%m-%d %H:%M:%S%z')
@@ -336,6 +337,11 @@ def main():
 
     # 同一套 VCP 的美股版
     for name in ['usvcp_equity', 'usvcp_yearly', 'usvcp_dist']:
+        if os.path.exists(os.path.join(OUT, name + '.png')):
+            imgs[name] = png_uri(name + '.png')
+
+    # 巴菲特式品質選股、QQQI 退休提領（本輪兩張）
+    for name in ['quality_curves', 'quality_yearly', 'qqqi_curves', 'qqqi_bars']:
         if os.path.exists(os.path.join(OUT, name + '.png')):
             imgs[name] = png_uri(name + '.png')
 
@@ -762,6 +768,13 @@ def build_cards(res, em, yr, CARDS_SERIES):
         _new = inst_cards.build() + _new
     except Exception as e:
         print(f'inst_cards 載入失敗：{type(e).__name__}: {e}')
+
+    # 本輪最新：巴菲特式品質選股、QQQI 月月分紅退休策略（兩張）
+    try:
+        import n13_cards
+        _new = n13_cards.build() + _new
+    except Exception as e:
+        print(f'n13_cards 載入失敗：{type(e).__name__}: {e}')
 
     cards = _new + cards
 

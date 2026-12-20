@@ -11,6 +11,12 @@ defaults that were overridden at the call site.
 import inspect
 import os
 import re
+import sys
+
+# 品質與 QQQI 的回測程式放在上一層 backtest_videos/，這裡只做 import 顯示。
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import quality_backtest
+import qqqi_backtest
 
 import extra
 import run
@@ -30,6 +36,8 @@ MAP = {
     'orb-opening-range': (orb_test, 'backtest', '美股 1 分鐘開盤區間突破：區間＝前 15 分鐘，收盤突破後下一根進場；停損／目標以 R 計算，成本 1 bp／邊。'),
     'hkvcp-law':  (hkvcp_test, 'find_vcp', '港股 VCP：趨勢、2–4 次收窄回調、量縮、突破 pivot；進場用突破日下一根開盤，停損放最後回調低點，目標 3R。'),
     'usvcp-law':  (hkvcp_test, 'find_vcp', '美股版用同一個 VCP 偵測器；資料為 145 檔美股成長股，成本 0.05%／邊。'),
+    'n13-quality': (quality_backtest, 'main', '品質＋合理價格：213 檔大型股、2014–2023 每年 6/30 再平衡；等權、10 bp；10-K 最早申報日；未扣稅。'),
+    'n13-qqqi':   (qqqi_backtest, 'main', 'QQQI 月月分紅：2000–2026；QQQI 2024 年前用 QQQ −0.68%/年代理；TQQQ 2010 年前 3 倍 QQQ；SGOV 2020 年前 0% 現金；月配 1.18%，未扣稅。'),
 }
 
 PRELUDE = '''# 執行環境：Python 3 + pandas / numpy
