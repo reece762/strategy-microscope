@@ -23,8 +23,11 @@ BG = '#0d1117'
 # Bump VERSION on every change to copy, data or layout. Each build writes
 # build_meta.json plus a numbered snapshot in versions/, so any earlier build
 # can be restored by copying versions/v<N>/ back over the served files.
-VERSION = '1.30.0'
-VERSION_NOTES = ('**新增兩張卡：品質＋合理價格、QQQI 月月分紅退休策略。**\n'
+VERSION = '1.30.1'
+VERSION_NOTES = ('**首頁卡片表面補上靜態回測曲線縮圖。**\n'
+                 '沒有互動淨值序列的卡片（品質＋合理價格、QQQI）現在首頁也會顯示第一張圖，'
+                 '不再只在詳情頁看得到。\n'
+                 '前一版 v1.30.0 新增兩張卡：品質＋合理價格、QQQI 月月分紅退休策略。\n'
                  '品質組 2014–2023 年化 11.0%（SPY 12.7%）；QQQI 每月全領 26 年期末 $14,048，'
                  '「低於本金不領」期末 $138,855，加入 QQQ/TQQQ/SGOV 輪動後期末 $112,690、最低帳戶 $67,513。\n'
                  '限制：QQQI 2024 年前以 QQQ 代理、SGOV 2020 年前用 0% 現金；品質卡未扣稅、未做樣本外切分。')
@@ -812,6 +815,10 @@ def build_cards(res, em, yr, CARDS_SERIES):
             for k, v in c['metrics'])
 
         mini = MINI.get(c['id'])
+        # 沒有互動淨值序列的卡片（例如只放靜態圖的品質／QQQI 卡），
+        # 首頁也顯示第一張圖當縮圖，不要讓圖只藏在詳情頁。
+        if not mini and c.get('imgs') and c['id'].startswith('n13-'):
+            mini = imgs_map.get(c['imgs'][0])
         mini_html = (f'<figure class="mini"><img src="{mini}" alt="策略損益"></figure>'
                      if mini else '')
         href = f"d_{c['id']}.html"
